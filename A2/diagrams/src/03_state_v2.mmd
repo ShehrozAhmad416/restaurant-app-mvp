@@ -1,0 +1,14 @@
+stateDiagram-v2
+  direction LR
+  [*] --> Pending : POST /api/orders (201)
+  Pending --> Preparing : PATCH status = Preparing
+  Preparing --> Ready : PATCH status = Ready
+  Ready --> Served : PATCH status = Served
+  Pending --> Cancelled : PATCH status = Cancelled
+  Served --> [*]
+  Cancelled --> [*]
+  note right of Preparing
+    Any other change (skipping a step,
+    going back, or cancelling after Pending)
+    is rejected by the server with 400.
+  end note

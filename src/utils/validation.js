@@ -16,7 +16,7 @@ export const validateAuthForm = (values, mode) => {
     errors.password = 'Password needs at least 8 characters, including a digit';
   }
   if (mode === 'signup') {
-    if (!values.fullName.trim()) errors.fullName = 'Enter your full name';
+    if (!values.name.trim()) errors.name = 'Enter your full name';
     if (values.confirmPassword !== values.password) {
       errors.confirmPassword = 'Passwords do not match';
     }

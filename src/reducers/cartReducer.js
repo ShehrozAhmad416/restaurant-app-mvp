@@ -1,5 +1,3 @@
-import { PROMO_CODES } from '../data/promoCodes';
-
 // Question 7: a pure reducer. It never mutates `state`; every branch returns
 // a new object (or the same object when nothing changes).
 
@@ -71,9 +69,11 @@ export function cartReducer(state, action) {
       return initialCartState;
 
     case CART_ACTIONS.APPLY_PROMO: {
+      // A2: the code is checked by the server first (POST /api/promo/validate);
+      // the reducer stores the result. The server checks it again when the order is placed.
       const code = (action.payload.code || '').trim().toUpperCase();
-      const percent = PROMO_CODES[code];
-      if (!percent) return state; // invalid codes are rejected; the screen shows the error
+      const percent = Number(action.payload.discountPercent);
+      if (!code || !Number.isFinite(percent) || percent <= 0 || percent > 100) return state;
       return { ...state, promoCode: code, discountPercent: percent };
     }
 
@@ -84,8 +84,5 @@ export function cartReducer(state, action) {
       return state;
   }
 }
-
-// Helper used by the Cart screen before dispatching APPLY_PROMO.
-export const isValidPromoCode = (code) => Boolean(PROMO_CODES[(code || '').trim().toUpperCase()]);
 
 export default cartReducer;

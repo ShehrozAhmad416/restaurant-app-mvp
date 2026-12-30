@@ -1,40 +1,40 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StackActions } from '@react-navigation/native';
 
 import { useTheme } from '../context/ThemeContext';
 import { useCart } from '../context/CartContext';
-import { useOrders } from '../context/OrdersContext';
-import { useAuth } from '../context/AuthContext';
 import { CART_ACTIONS } from '../reducers/cartReducer';
-import { ORDER_ACTIONS } from '../reducers/ordersReducer';
-import { ORDER_STATUS } from '../constants/orderStatus';
 import { SALES_TAX_RATE, SERVICE_CHARGE_RATE } from '../constants/pricing';
-import { mockTables } from '../data/tables';
+import useApi from '../hooks/useApi';
+import { orderApi, tableApi } from '../api/services';
 import Card from '../components/Card';
 import Chip from '../components/Chip';
 import SegmentedControl from '../components/SegmentedControl';
 import PrimaryButton from '../components/PrimaryButton';
 import EmptyState from '../components/EmptyState';
 import { calculateTotals } from '../utils/pricing';
-import { formatPrice, generateId } from '../utils/format';
+import { formatPrice } from '../utils/format';
 import { showMessage } from '../utils/confirm';
 
 const ORDER_TYPES = { DINE_IN: 'Dine-in', TAKEAWAY: 'Takeaway' };
 const PICKUP_OPTIONS = ['In 20 min', 'In 40 min', 'In 1 hour', 'In 90 min'];
 
-// Questions 8 and 10: totals with useMemo, then the place-order flow.
+// A1 Q8/Q10 → A2 Q7: the order is now sent to POST /api/orders.
 export default function OrderSummaryScreen({ navigation }) {
   const { colors } = useTheme();
   const { state: cart, dispatch: cartDispatch } = useCart();
-  const { dispatch: ordersDispatch } = useOrders();
-  const { user } = useAuth();
 
   const [orderType, setOrderType] = useState(ORDER_TYPES.DINE_IN);
-  const [tableId, setTableId] = useState(null);
+  const [tableNumber, setTableNumber] = useState(null);
   const [pickupTime, setPickupTime] = useState(null);
+  const [placing, setPlacing] = useState(false);
 
-  // Recomputed only when the cart items or the discount change.
+  // Tables come from the server (GET /api/tables).
+  const tables = useApi(() => tableApi.list(), []);
+
+  // Shown to the customer before ordering. The server recalculates the real total
+  // from database prices, so this is only a preview.
   const totals = useMemo(
     () => calculateTotals(cart.items, cart.discountPercent),
     [cart.items, cart.discountPercent],
@@ -48,8 +48,9 @@ export default function OrderSummaryScreen({ navigation }) {
     );
   }
 
-  const placeOrder = () => {
-    if (orderType === ORDER_TYPES.DINE_IN && !tableId) {
+  const placeOrder = async () => {
+    // Quick checks in the app first (instant feedback). The server checks everything again.
+    if (orderType === ORDER_TYPES.DINE_IN && !tableNumber) {
       showMessage('Choose a table', 'Pick the table you are sitting at, or switch to Takeaway.');
       return;
     }
@@ -57,33 +58,27 @@ export default function OrderSummaryScreen({ navigation }) {
       showMessage('Choose a pickup time', 'Tell the kitchen when you will collect your order.');
       return;
     }
-    const now = Date.now();
-    const order = {
-      id: generateId('ORD'),
-      customerId: user.email,
-      customerName: user.fullName,
-      items: cart.items.map(({ id, name, price, quantity, note }) => ({ id, name, price, quantity, note })),
-      promoCode: cart.promoCode,
-      ...totals,
-      total: totals.grandTotal,
-      type: orderType,
-      tableId: orderType === ORDER_TYPES.DINE_IN ? tableId : null,
-      pickupTime: orderType === ORDER_TYPES.TAKEAWAY ? pickupTime : null,
-      status: ORDER_STATUS.PENDING,
-      manualOverride: false,
-      createdAt: now,
-      statusHistory: [{ status: ORDER_STATUS.PENDING, at: now }],
-    };
-    ordersDispatch({ type: ORDER_ACTIONS.PLACE_ORDER, payload: order });
-    cartDispatch({ type: CART_ACTIONS.CLEAR_CART });
-
-    // Open tracking in the Orders tab, then leave the Cart stack at its first screen.
-    navigation.getParent()?.navigate('OrdersTab', {
-      screen: 'OrderTracking',
-      params: { orderId: order.id },
-      initial: false,
-    });
-    navigation.dispatch(StackActions.popToTop());
+    setPlacing(true);
+    try {
+      const order = await orderApi.place({
+        items: cart.items,
+        type: orderType,
+        tableNumber: orderType === ORDER_TYPES.DINE_IN ? tableNumber : undefined,
+        pickupTime: orderType === ORDER_TYPES.TAKEAWAY ? pickupTime : undefined,
+        promoCode: cart.promoCode,
+      });
+      cartDispatch({ type: CART_ACTIONS.CLEAR_CART });
+      navigation.getParent()?.navigate('OrdersTab', {
+        screen: 'OrderTracking',
+        params: { orderId: order.id },
+        initial: false,
+      });
+      navigation.dispatch(StackActions.popToTop());
+    } catch (error) {
+      // e.g. 400 "Seekh Kebab is not available right now. Remove it from your cart."
+      showMessage('Order not placed', error.message);
+      setPlacing(false);
+    }
   };
 
   const row = (label, value, color = colors.text) => (
@@ -118,6 +113,9 @@ export default function OrderSummaryScreen({ navigation }) {
           <Text style={[styles.totalLabel, { color: colors.text }]}>Grand total</Text>
           <Text style={[styles.total, { color: colors.primary }]}>{formatPrice(totals.grandTotal)}</Text>
         </View>
+        <Text style={[styles.disclaimer, { color: colors.muted }]}>
+          The restaurant confirms the final total using today’s menu prices.
+        </Text>
       </Card>
 
       <Text style={[styles.section, { color: colors.muted }]}>HOW WOULD YOU LIKE IT?</Text>
@@ -131,17 +129,26 @@ export default function OrderSummaryScreen({ navigation }) {
       />
 
       {orderType === ORDER_TYPES.DINE_IN ? (
-        <View style={styles.grid}>
-          {mockTables.map((table) => (
-            <Chip
-              key={table.id}
-              label={`${table.id} · ${table.seats} seats`}
-              selected={tableId === table.id}
-              onPress={() => setTableId(table.id)}
-              style={styles.gridChip}
-            />
-          ))}
-        </View>
+        tables.loading ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : tables.error ? (
+          <View style={styles.inlineError}>
+            <Text style={[styles.rowText, { color: colors.danger }]}>{tables.error}</Text>
+            <PrimaryButton title="Retry" variant="secondary" onPress={() => tables.refetch()} />
+          </View>
+        ) : (
+          <View style={styles.grid}>
+            {(tables.data || []).map((table) => (
+              <Chip
+                key={table.id}
+                label={`${table.tableNumber} · ${table.seats} seats`}
+                selected={tableNumber === table.tableNumber}
+                onPress={() => setTableNumber(table.tableNumber)}
+                style={styles.gridChip}
+              />
+            ))}
+          </View>
+        )
       ) : (
         <View style={styles.grid}>
           {PICKUP_OPTIONS.map((option) => (
@@ -150,7 +157,7 @@ export default function OrderSummaryScreen({ navigation }) {
         </View>
       )}
 
-      <PrimaryButton title={`Place order · ${formatPrice(totals.grandTotal)}`} onPress={placeOrder} />
+      <PrimaryButton title={`Place order · ${formatPrice(totals.grandTotal)}`} onPress={placeOrder} loading={placing} />
       <Text style={[styles.disclaimer, { color: colors.muted }]}>Demo only: no real payment is taken.</Text>
     </ScrollView>
   );
@@ -169,5 +176,6 @@ const styles = StyleSheet.create({
   section: { fontSize: 13, fontWeight: '700', letterSpacing: 1, marginTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   gridChip: { flexGrow: 1, flexBasis: '30%' },
+  inlineError: { gap: 8 },
   disclaimer: { fontSize: 12, textAlign: 'center' },
 });

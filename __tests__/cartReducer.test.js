@@ -49,15 +49,19 @@ describe('cartReducer', () => {
     expect(next.items[0].note).toBe('no onions');
   });
 
-  test('TC8 APPLY_PROMO accepts a valid code (case-insensitive)', () => {
-    const next = cartReducer(withItems(line(biryani)), { type: CART_ACTIONS.APPLY_PROMO, payload: { code: 'feast20' } });
+  test('TC8 APPLY_PROMO stores a server-validated code (upper-cased)', () => {
+    const next = cartReducer(withItems(line(biryani)), {
+      type: CART_ACTIONS.APPLY_PROMO,
+      payload: { code: 'feast20', discountPercent: 20 },
+    });
     expect(next.promoCode).toBe('FEAST20');
     expect(next.discountPercent).toBe(20);
   });
 
-  test('TC9 APPLY_PROMO rejects an invalid code and leaves state unchanged', () => {
+  test('TC9 APPLY_PROMO without a valid discount leaves state unchanged', () => {
     const state = withItems(line(biryani));
     expect(cartReducer(state, { type: CART_ACTIONS.APPLY_PROMO, payload: { code: 'FREEFOOD' } })).toBe(state);
+    expect(cartReducer(state, { type: CART_ACTIONS.APPLY_PROMO, payload: { code: 'X', discountPercent: 150 } })).toBe(state);
   });
 
   test('TC10 REMOVE_PROMO clears the code and discount', () => {

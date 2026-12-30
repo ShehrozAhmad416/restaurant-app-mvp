@@ -1,0 +1,33 @@
+sequenceDiagram
+  autonumber
+  actor Customer
+  participant App as App (React Native)
+  participant API as Express Server
+  participant DB as MongoDB
+
+  Customer->>App: Tap "Place order" on Order Summary
+  App->>App: Quick checks (table or pickup time chosen)
+  App->>API: POST /api/orders<br/>Authorization: Bearer <token><br/>{ items:[{menuItem, quantity, note}], type, tableNumber, promoCode }
+  API->>API: protect: jwt.verify(token)
+  API->>DB: User.findById(payload.id)
+  DB-->>API: user (role: customer)
+  API->>API: customerOnly ✓ · validate body
+  API->>DB: MenuItem.find({ _id: { $in: ids } })
+  DB-->>API: menu items with current prices + isAvailable
+  alt an item is unavailable or missing
+    API-->>App: 400 { message: "Seekh Kebab is not available right now" }
+    App-->>Customer: Alert with the server's message
+  else all items OK
+    API->>API: total = subtotal + 5% service + 15% tax − promo<br/>(from DB prices, never the app's total)
+    API->>DB: Order.create({ user, items, total, status: "Pending" })
+    DB-->>API: saved order (_id, createdAt)
+    API-->>App: 201 Created + order JSON
+    App->>App: dispatch(CLEAR_CART) · navigate to Order Tracking
+    loop every 10 s (useEffect + setInterval)
+      App->>API: GET /api/orders/my (Bearer token)
+      API->>DB: Order.find({ user }).sort(-createdAt)
+      DB-->>API: orders
+      API-->>App: 200 [orders]
+      App-->>Customer: Status updates (e.g. Pending → Ready)
+    end
+  end

@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../context/ThemeContext';
-import { useOrders } from '../context/OrdersContext';
-import { ORDER_ACTIONS } from '../reducers/ordersReducer';
-import { ALLOWED_TRANSITIONS, ORDER_STATUS, STATUS_FLOW, getAutoStatus, isTerminalStatus } from '../constants/orderStatus';
+import { useAuth } from '../context/AuthContext';
+import { ORDER_POLL_INTERVAL_MS, ORDER_STATUS, isTerminalStatus } from '../constants/orderStatus';
+import { orderApi } from '../api/services';
+import { ROLES } from '../data/tables';
 import Card from '../components/Card';
 import StepProgress from '../components/StepProgress';
 import StatusPill from '../components/StatusPill';
 import EmptyState from '../components/EmptyState';
+import PrimaryButton from '../components/PrimaryButton';
 import { formatElapsed, formatPrice } from '../utils/format';
 import { formatTime } from '../utils/date';
 
@@ -20,56 +22,90 @@ const STATUS_HINTS = {
   [ORDER_STATUS.CANCELLED]: 'This order was cancelled by the restaurant.',
 };
 
-// Question 10: timers with useEffect + setInterval, always cleared on cleanup.
+// A2 Q7: the fake A1 timer is gone. The status now comes from the server:
+// every 10 seconds the screen calls GET /api/orders/my, so the customer sees
+// the change as soon as the manager updates it on another phone.
 export default function OrderTrackingScreen({ route }) {
   const { colors } = useTheme();
-  const { orders, dispatch } = useOrders();
-  const order = orders.find((o) => o.id === route.params?.orderId);
+  const { user } = useAuth();
+  const orderId = route.params?.orderId;
+  const isManager = user?.role === ROLES.MANAGER;
 
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [now, setNow] = useState(Date.now());
 
-  // Running elapsed-time counter, updated every second.
+  const loadOrder = useCallback(async () => {
+    try {
+      const list = isManager ? await orderApi.all() : await orderApi.my();
+      const found = list.find((o) => o.id === orderId) || null;
+      setOrder(found);
+      setError(found ? null : 'Order not found');
+      setLastUpdated(Date.now());
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [orderId, isManager]);
+
+  // Poll the server every 10 s while the order is still in progress.
+  const finished = order ? isTerminalStatus(order.status) : false;
   useEffect(() => {
-    if (!order) return undefined;
-    const tick = () => setElapsedSeconds(Math.floor((Date.now() - order.createdAt) / 1000));
-    tick();
-    const intervalId = setInterval(tick, 1000);
-    return () => clearInterval(intervalId);
-  }, [order?.createdAt]); // eslint-disable-line react-hooks/exhaustive-deps
+    loadOrder();
+    if (finished) return undefined;
+    const intervalId = setInterval(loadOrder, ORDER_POLL_INTERVAL_MS);
+    return () => clearInterval(intervalId); // cleanup: stop polling when leaving the screen
+  }, [loadOrder, finished]);
 
-  // Automatic status: Pending -> Preparing (10 s) -> Ready (20 s) -> Served (30 s).
-  // Moves one step at a time so every change is a legal state-machine transition.
-  // Stops once a manager has changed the status by hand, or the order is finished.
+  // Local 1-second clock for the "time since order" counter (display only).
   useEffect(() => {
-    if (!order || order.manualOverride || isTerminalStatus(order.status)) return undefined;
-    const intervalId = setInterval(() => {
-      const seconds = Math.floor((Date.now() - order.createdAt) / 1000);
-      const target = getAutoStatus(seconds);
-      if (STATUS_FLOW.indexOf(target) > STATUS_FLOW.indexOf(order.status)) {
-        const next = ALLOWED_TRANSITIONS[order.status][0];
-        dispatch({ type: ORDER_ACTIONS.UPDATE_STATUS, payload: { id: order.id, status: next, at: Date.now() } });
-      }
-    }, 1000);
+    if (finished) return undefined;
+    const intervalId = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(intervalId);
-  }, [order?.id, order?.status, order?.manualOverride]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [finished]);
 
-  if (!order) {
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadOrder();
+    setRefreshing(false);
+  };
+
+  if (loading) {
     return (
-      <View style={[styles.emptyWrap, { backgroundColor: colors.background }]}>
-        <EmptyState icon="receipt-outline" title="Order not found" message="It may have been removed." />
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
-  const where = order.type === 'Dine-in' ? `Dine-in · Table ${order.tableId}` : `Takeaway · Pickup ${order.pickupTime.toLowerCase()}`;
+  if (!order) {
+    return (
+      <View style={[styles.emptyWrap, { backgroundColor: colors.background }]}>
+        <EmptyState icon="cloud-offline-outline" title="Can’t show this order" message={error || 'Order not found'}>
+          <PrimaryButton title="Retry" onPress={onRefresh} style={styles.stretch} />
+        </EmptyState>
+      </View>
+    );
+  }
+
+  const where = order.type === 'Dine-in' ? `Dine-in · Table ${order.tableId}` : `Takeaway · Pickup ${(order.pickupTime || '').toLowerCase()}`;
   const statusColor =
     order.status === ORDER_STATUS.CANCELLED ? colors.danger : order.status === ORDER_STATUS.SERVED ? colors.success : colors.primary;
+  const elapsedEnd = finished ? order.updatedAt : now;
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+    >
       <Card style={styles.hero}>
         <View style={styles.row}>
-          <Text style={[styles.orderId, { color: colors.muted }]}>{order.id}</Text>
+          <Text style={[styles.orderId, { color: colors.muted }]}>#{order.id.slice(-6).toUpperCase()}</Text>
           <StatusPill status={order.status} />
         </View>
         <Text style={[styles.muted, { color: colors.muted }]}>{where}</Text>
@@ -78,8 +114,11 @@ export default function OrderTrackingScreen({ route }) {
         <StepProgress status={order.status} />
         <View style={[styles.timer, { backgroundColor: colors.successSoft }]}>
           <Text style={[styles.timerLabel, { color: colors.success }]}>Time since order</Text>
-          <Text style={[styles.timerValue, { color: colors.success }]}>{formatElapsed(elapsedSeconds)}</Text>
+          <Text style={[styles.timerValue, { color: colors.success }]}>
+            {formatElapsed(Math.floor((elapsedEnd - order.createdAt) / 1000))}
+          </Text>
         </View>
+        {error ? <Text style={[styles.small, { color: colors.danger }]}>Couldn’t refresh: {error}</Text> : null}
       </Card>
 
       <Card>
@@ -100,14 +139,18 @@ export default function OrderTrackingScreen({ route }) {
       </Card>
 
       <Text style={[styles.small, styles.center, { color: colors.muted }]}>
-        Demo timings: Preparing at 10 s, Ready at 20 s, Served at 30 s.
+        {finished
+          ? 'This order is finished.'
+          : `Checks for updates every ${ORDER_POLL_INTERVAL_MS / 1000} s · last checked ${lastUpdated ? formatTime(lastUpdated) : '—'}`}
       </Text>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' },
   emptyWrap: { flex: 1, padding: 16, justifyContent: 'center' },
+  stretch: { alignSelf: 'stretch', marginTop: 8 },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   hero: { gap: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
@@ -121,5 +164,4 @@ const styles = StyleSheet.create({
   divider: { height: 1 },
   totalLabel: { fontSize: 15, fontWeight: '700' },
   small: { fontSize: 12 },
-  center: { textAlign: 'center' },
 });

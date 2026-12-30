@@ -8,24 +8,26 @@ import useForm from '../hooks/useForm';
 import FormField from '../components/FormField';
 import PrimaryButton from '../components/PrimaryButton';
 import SegmentedControl from '../components/SegmentedControl';
-import { ROLES } from '../data/users';
+import { ROLES } from '../data/tables';
+import { authApi } from '../api/services';
 import { validateAuthForm } from '../utils/validation';
 import { resetRoot } from '../navigation/navigationRef';
 import { radius } from '../theme/colors';
 import { showMessage } from '../utils/confirm';
 
 const MODE = { LOGIN: 'login', SIGNUP: 'signup' };
-const INITIAL_VALUES = { fullName: '', email: '', password: '', confirmPassword: '', role: ROLES.CUSTOMER };
-const NETWORK_DELAY_MS = 1000;
+const INITIAL_VALUES = { name: '', email: '', password: '', confirmPassword: '', role: ROLES.CUSTOMER };
 
 /**
- * Question 3 (useState): mode, showPassword and isSubmitting are separate state.
- * Question 6 (useContext): a successful login stores the user in AuthContext.
- * Question 9 (custom hooks): form values and errors come from useForm.
+ * A1 Q3 (useState): mode, showPassword and isSubmitting are separate state.
+ * A1 Q6 (useContext): a successful login stores the user in AuthContext.
+ * A1 Q9 (custom hooks): form values and errors come from useForm.
+ * A2 Q6: login/signup call POST /api/auth/login and /api/auth/register.
+ *        The token and user are saved in AuthContext and AsyncStorage.
  */
 export default function LoginScreen() {
   const { colors } = useTheme();
-  const { users, login, registerUser } = useAuth();
+  const { login } = useAuth();
 
   const [mode, setMode] = useState(MODE.LOGIN);
   const [showPassword, setShowPassword] = useState(false);
@@ -34,52 +36,42 @@ export default function LoginScreen() {
   const validate = useCallback((values) => validateAuthForm(values, mode), [mode]);
   const { values, errors, handleChange, handleSubmit, setFieldValue, reset, setErrors } = useForm(INITIAL_VALUES, validate);
 
-  // Clear the fake network timer if the screen unmounts mid-request.
-  const timerRef = useRef(null);
-  useEffect(() => () => clearTimeout(timerRef.current), []);
+  // Don't update state if the screen unmounts while a request is in flight.
+  const mountedRef = useRef(true);
+  useEffect(() => () => {
+    mountedRef.current = false;
+  }, []);
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setErrors({});
   };
 
-  const goToHome = (account) => {
-    login(account);
-    // Customer -> Menu, Manager -> Dashboard. reset() clears the Login screen from history.
-    resetRoot('Main', { screen: account.role === ROLES.MANAGER ? 'DashboardTab' : 'MenuTab' });
-  };
-
-  const onValid = (formValues) => {
+  // A1 validation still runs first (instant feedback); the server checks again.
+  const onValid = async (formValues) => {
     setIsSubmitting(true);
-    timerRef.current = setTimeout(() => {
+    try {
       const email = formValues.email.trim().toLowerCase();
-      if (mode === MODE.LOGIN) {
-        const account = users.find((u) => u.email.toLowerCase() === email && u.password === formValues.password);
-        setIsSubmitting(false);
-        if (!account) {
-          showMessage('Login failed', 'That email and password don’t match any account. Check them and try again.');
-          return;
-        }
-        reset();
-        goToHome(account);
-      } else {
-        setIsSubmitting(false);
-        if (users.some((u) => u.email.toLowerCase() === email)) {
-          showMessage('Signup failed', 'An account with this email already exists. Log in instead.');
-          return;
-        }
-        const account = {
-          id: `u${Date.now()}`,
-          fullName: formValues.fullName.trim(),
-          email,
-          password: formValues.password,
-          role: formValues.role,
-        };
-        registerUser(account);
-        reset();
-        goToHome(account);
-      }
-    }, NETWORK_DELAY_MS);
+      const { token, user } =
+        mode === MODE.LOGIN
+          ? await authApi.login(email, formValues.password)
+          : await authApi.register({
+              name: formValues.name.trim(),
+              email,
+              password: formValues.password,
+              role: formValues.role,
+            });
+      await login(token, user);
+      reset();
+      // Customer -> Menu, Manager -> Dashboard. reset() removes Login from history.
+      resetRoot('Main', { screen: user.role === ROLES.MANAGER ? 'DashboardTab' : 'MenuTab' });
+    } catch (error) {
+      // The message comes from the server, e.g. "Invalid email or password" (401)
+      // or "An account with this email already exists" (409).
+      showMessage(mode === MODE.LOGIN ? 'Login failed' : 'Signup failed', error.message);
+    } finally {
+      if (mountedRef.current) setIsSubmitting(false);
+    }
   };
 
   const fillDemo = (email, password) => {
@@ -115,11 +107,11 @@ export default function LoginScreen() {
           {isSignup && (
             <FormField
               label="Full name"
-              value={values.fullName}
-              onChangeText={handleChange('fullName')}
+              value={values.name}
+              onChangeText={handleChange('name')}
               placeholder="Ayesha Khan"
               autoCapitalize="words"
-              error={errors.fullName}
+              error={errors.name}
             />
           )}
           <FormField
@@ -184,7 +176,7 @@ export default function LoginScreen() {
           />
 
           <View style={[styles.demoBox, { borderColor: colors.border, backgroundColor: colors.successSoft }]}>
-            <Text style={[styles.demoTitle, { color: colors.text }]}>Demo accounts (src/data/users.js)</Text>
+            <Text style={[styles.demoTitle, { color: colors.text }]}>Seeded demo accounts (server/seed.js)</Text>
             <View style={styles.demoRow}>
               <PrimaryButton title="Customer" variant="secondary" style={styles.flex} onPress={() => fillDemo('customer@demo.pk', 'customer1')} />
               <PrimaryButton title="Manager" variant="secondary" style={styles.flex} onPress={() => fillDemo('manager@demo.pk', 'manager1')} />

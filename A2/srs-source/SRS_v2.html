@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SRS v2 – Restaurant App with Server and Database</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  :root { --sky:#0369A1; --skysoft:#E0F2FE; --sky2:#38BDF8; --green:#15803D; --greensoft:#DCFCE7; --ink:#0F2A3D; --muted:#4B6478; --line:#D6E9F5; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 20pt; color: var(--sky); margin: 0 0 6pt; border-bottom: 3px solid var(--sky2); padding-bottom: 4pt; page-break-before: always; }
+  h1.first { page-break-before: auto; }
+  h2 { font-size: 13.5pt; color: var(--sky); margin: 16pt 0 4pt; }
+  h3 { font-size: 11.5pt; color: var(--green); margin: 12pt 0 3pt; }
+  p { margin: 4pt 0 6pt; }
+  ul, ol { margin: 3pt 0 7pt 0; padding-left: 18pt; }
+  li { margin: 1.5pt 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th { background: var(--sky); color: white; text-align: left; padding: 5pt 6pt; font-weight: 600; }
+  td { border: 1px solid var(--line); padding: 4pt 6pt; vertical-align: top; }
+  tr:nth-child(even) td { background: #F4FAFF; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: var(--skysoft); padding: 0 3px; border-radius: 3px; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .band { background: var(--sky); color: white; padding: 28pt 26pt; border-radius: 10pt; }
+  .cover .band .kicker { font-size: 11pt; letter-spacing: 2pt; text-transform: uppercase; color: var(--skysoft); }
+  .cover .band .h0 { display:block; font-size: 30pt; font-weight: 700; margin: 8pt 0 4pt; line-height: 1.15; }
+  .cover .band .sub { font-size: 14pt; color: #DCFCE7; }
+  .cover .meta { margin-top: 24pt; border-left: 5px solid var(--green); background: var(--greensoft); padding: 12pt 16pt; border-radius: 0 8pt 8pt 0; }
+  .cover .meta table { margin: 0; font-size: 11pt; }
+  .cover .meta td { border: 0; background: transparent !important; padding: 3pt 6pt; }
+  .toc { columns: 2; font-size: 10pt; }
+  .toc div { margin: 2pt 0; }
+  .fig { text-align: center; margin: 8pt 0 4pt; page-break-inside: avoid; }
+  .fig img { max-width: 100%; max-height: 200mm; border: 1px solid var(--line); border-radius: 6pt; }
+  .caption { font-size: 9.5pt; color: var(--muted); text-align: center; font-style: italic; margin-bottom: 6pt; }
+  .callout { background: var(--greensoft); border-left: 4px solid var(--green); padding: 7pt 10pt; border-radius: 0 6pt 6pt 0; margin: 6pt 0 10pt; }
+  .qa dt { font-weight: 700; color: var(--sky); margin-top: 5pt; }
+  .qa dd { margin: 1pt 0 3pt 12pt; }
+  .tag { display: inline-block; font-size: 8pt; font-weight: 700; padding: 0 5pt; border-radius: 8pt; background: var(--greensoft); color: var(--green); }
+  .tagm { background: var(--skysoft); color: var(--sky); }
+  .screen { page-break-inside: avoid; }
+  .screen table td:first-child { width: 22%; font-weight: 600; color: var(--sky); }
+  .small { font-size: 9pt; color: var(--muted); }
+  .new { display:inline-block; font-size:7.5pt; font-weight:700; padding:0 5pt; border-radius:8pt; background:#0369A1; color:white; vertical-align:middle; margin-left:4pt; }
+  .changed { background:#FEF3C7; color:#92400E; }
+  .m { font-family: Consolas, monospace; font-weight:700; }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="band">
+    <div class="kicker">Assignment No. 2 · Fall 2026 · SRS_v2</div>
+    <div class="h0">Software Requirements Specification</div>
+    <div class="sub">Restaurant App with Server and Database<br>React Native (Expo) · Node.js + Express · MongoDB — “Saffron Table”</div>
+  </div>
+  <div class="meta">
+    <table>
+      <tr><td><b>Prepared by</b></td><td>Shehroz Ahmad</td></tr>
+      <tr><td><b>Roll number</b></td><td>[Your Roll No.]</td></tr>
+      <tr><td><b>Course / Instructor</b></td><td>[Course Name] / [Instructor Name]</td></tr>
+      <tr><td><b>Document version</b></td><td>2.0 (updates SRS v1.0 from Assignment 1; same section numbering)</td></tr>
+      <tr><td><b>Date</b></td><td>2 October 2026</td></tr>
+      <tr><td><b>Repository</b></td><td><code>restaurant-app-mvp</code> — this file lives at <code>A2/SRS_v2.pdf</code></td></tr>
+    </table>
+  </div>
+</section>
+
+<h1 class="first" style="page-break-before: always;">Contents</h1>
+<div class="toc">
+  <div>1. Introduction</div><div style="padding-left:10pt">1.1 Purpose · 1.2 Scope <span class="new">updated</span> · 1.3 Definitions <span class="new">updated</span></div>
+  <div>2. Overall Description</div><div style="padding-left:10pt">2.1 User Roles · 2.2 User Stories <span class="new">updated</span></div>
+  <div>3. Functional Requirements (FR-01 – FR-50) <span class="new">updated</span></div>
+  <div>4. Non-Functional Requirements <span class="new">updated</span></div>
+  <div>5. Database Design (MongoDB) <span class="new">replaces mock data</span></div>
+  <div>6. UML Diagrams <span class="new">+ Figures 6–8</span></div>
+  <div>7. MVP Frontend Development (7.1 – 7.9)</div>
+  <div>8. API Endpoints <span class="new">new</span></div>
+  <div>Appendix A. Hooks used per screen</div>
+</div>
+
+<!-- ================= 1 ================= -->
+<h1>1. Introduction</h1>
+
+<h2>1.1 Purpose</h2>
+<p>This Software Requirements Specification (SRS) defines the requirements of the <b>Restaurant App MVP</b>, a mobile app, codenamed <i>Saffron Table</i>, that lets diners browse a restaurant's menu, reserve a table and place orders from their phone, and lets a restaurant manager handle incoming orders, reservations and the menu. Version 1.0 described the frontend-only prototype of Assignment 1. <b>This version (2.0)</b> adds a Node.js/Express server and a MongoDB database, so every phone reads and writes the same data. Sections that changed are marked <span class="new">updated</span> or <span class="new">new</span>.</p>
+<p><b>Intended audience:</b> the course instructor and teaching assistants who grade the assignment; the developer (the author), who uses it as the build checklist; and any tester who checks the app against the numbered requirements in Section 3.</p>
+
+<h2>1.2 Scope</h2>
+<p>The system now has three parts: the React Native app (Expo), a REST API built with Node.js and Express, and a MongoDB database (Atlas or local). The app no longer keeps menu, user, order or reservation data in local files; it calls the API, and the server stores everything in MongoDB. Only the login token and the cart stay on the phone.</p>
+<h3>In scope (version 2.0)</h3>
+<ol>
+  <li><b>Authentication:</b> Login and Signup on one screen, form validation, a role selector (Customer or Manager), mock authentication against <code>src/data/users.js</code> with a simulated 1-second delay, role-based redirect, and Logout.</li>
+  <li><b>Menu browsing:</b> 16 dishes in 4 categories (Starters, Mains, Desserts, Drinks), a simulated 1.5-second load, loading and error states with Retry, category chips, a “Daily Special” badge, greyed-out unavailable items, and pull to refresh.</li>
+  <li><b>Search and scroll controls:</b> a debounced search (400 ms), the last five recent searches, a friendly empty state, a floating “Back to top” button, and a render-count debug label.</li>
+  <li><b>Sort and favourites:</b> sorting by price or name, and a heart toggle on each dish.</li>
+  <li><b>Cart:</b> add, remove, change quantity, per-item special instructions, promo codes (WELCOME10, FEAST20), and a live item-count badge on the Cart tab.</li>
+  <li><b>Order summary:</b> subtotal, 5% service charge, 15% sales tax, promo discount and grand total; choice of Dine-in (with a table) or Takeaway (with a pickup time).</li>
+  <li><b>Order tracking:</b> automatic status progress (Pending → Preparing → Ready → Served) on demo timers, a step progress indicator and an elapsed-time counter, plus a My Orders list.</li>
+  <li><b>Table reservation:</b> date, hourly slot (12:00–22:00), party size (1–12), contact details, availability check against mock tables, a confirmation modal, and My Reservations with cancellation.</li>
+  <li><b>Profile and theme:</b> the user's name, email and role, and a light/dark mode switch that restyles the whole app.</li>
+  <li><b>Manager Dashboard</b> (Manager role only): Incoming Orders (change status), Reservations (accept or decline), and Menu Management (add item, edit price, toggle availability). Changes show on the customer menu at once.</li>
+  <li><b>Backend server</b> <span class="new">new</span>: Node.js + Express REST API (<code>/server</code>) with routes, controllers, models and middleware; <code>.env</code> configuration; health check; JSON 404 and 500 handlers.</li>
+  <li><b>Database</b> <span class="new">new</span>: MongoDB database <code>restaurant_app</code> with Mongoose models for Users, MenuItems, Tables, Reservations and Orders, filled by <code>npm run seed</code>.</li>
+  <li><b>Security</b> <span class="new">new</span>: passwords hashed with bcrypt; JWT login tokens (1 day); <code>protect</code> and <code>managerOnly</code> middleware on protected endpoints.</li>
+  <li><b>Server-side business rules</b> <span class="new">new</span>: order totals worked out from database prices; unavailable items rejected; order status can only move forward; double bookings rejected with 409.</li>
+  <li><b>Sync across devices</b> <span class="new">new</span>: login saved in AsyncStorage; pull to refresh; Order Tracking checks the server every 10 seconds.</li>
+</ol>
+<h3>Out of scope (version 2.0)</h3>
+<ul>
+    <li>Real payments (cards, JazzCash, Easypaisa) and receipts.</li>
+  <li>Push notifications, SMS or email confirmations.</li>
+  <li>Instant push updates (WebSockets / server-sent events); the app uses pull to refresh and 10-second polling instead.</li>
+  <li>Delivery orders, rider tracking and maps.</li>
+  <li>Uploading real food photos, multi-branch restaurants, reviews and ratings, loyalty points.</li>
+  <li>State-management libraries such as Redux, MobX or Zustand (not allowed by the assignment).</li>
+  <li>Hosting the server on the internet (it runs on the developer's laptop on the same Wi-Fi), email verification and password reset.</li>
+</ul>
+
+<h3>Problems found in the A1 app and how version 2.0 solves them <span class="new">new</span></h3>
+<p>Before writing any code I used the A1 app for a few minutes on a phone and on an emulator and noted where data was lost or different between devices.</p>
+<table>
+  <tr><th style="width:5%">#</th><th style="width:42%">Problem observed in A1</th><th>Solution in A2</th></tr>
+  <tr><td>P1</td><td>An order placed on my phone did not appear when I logged in on the emulator (“my brother’s phone”).</td><td>Orders are saved in the MongoDB <code>orders</code> collection with the customer’s id. <b>GET /api/orders/my</b> returns them on any device after login (FR-44, FR-46).</td></tr>
+  <tr><td>P2</td><td>When the manager changed a price or switched a dish off, customers on other phones still saw the old menu.</td><td>The menu lives in the <code>menuitems</code> collection. Manager edits call <b>PUT /api/menu/:id</b>; customers get the change with pull to refresh or when they return to the Menu tab (FR-41, FR-43).</td></tr>
+  <tr><td>P3</td><td>Reinstalling the app or clearing its storage deleted all orders and bookings.</td><td>The server stores them, so nothing is lost when the phone is wiped. Only the login token is stored on the phone.</td></tr>
+  <tr><td>P4</td><td>Two phones could book the same table at the same time, because each phone only checked its own bookings.</td><td>The server checks the table against every booking in the database and returns <b>409 Conflict</b> if it is taken (FR-48).</td></tr>
+  <tr><td>P5</td><td>The manager’s order status changes were never seen by the customer; the A1 tracking screen just ran a fake timer.</td><td>The fake timer is removed. The tracking screen calls the server every 10 s and shows the status the manager set (FR-47).</td></tr>
+  <tr><td>P6</td><td>Accounts made with Signup disappeared when the app was closed, and passwords were kept in plain text in a JS file.</td><td>Users are stored in the <code>users</code> collection with bcrypt-hashed passwords; login returns a JWT that is saved in AsyncStorage (FR-39, FR-40).</td></tr>
+  <tr><td>P7</td><td>The total and the promo discount were calculated only on the phone, so a modified app could send any total.</td><td>The server ignores any total sent by the app and recalculates it from database prices and its own promo list (FR-45).</td></tr>
+</table>
+
+<h2>1.3 Definitions and Acronyms</h2>
+<table>
+  <tr><th style="width:22%">Term</th><th>Definition in this document</th></tr>
+  <tr><td>SRS</td><td>Software Requirements Specification: this document, which states what the app must do.</td></tr>
+  <tr><td>MVP</td><td>Minimum Viable Product: the smallest version of the app that still delivers the core value (browse, book, order).</td></tr>
+  <tr><td>UML</td><td>Unified Modeling Language: the standard diagram notation used in Section 6.</td></tr>
+  <tr><td>Hook</td><td>A React function whose name starts with <code>use</code> (e.g. <code>useState</code>) that lets a function component keep state or run side effects.</td></tr>
+  <tr><td>Custom hook</td><td>A hook written for this app (e.g. <code>useForm</code>, <code>useReservation</code>) that bundles reusable logic and returns data and functions, never JSX.</td></tr>
+  <tr><td>Context</td><td>The React Context API: shares a value (e.g. the logged-in user or the theme) with every screen without passing props through each level.</td></tr>
+  <tr><td>Provider</td><td>The component (e.g. <code>AuthProvider</code>) that holds a context's value and wraps the part of the app that can read it.</td></tr>
+  <tr><td>Reducer</td><td>A pure function <code>(state, action) → newState</code> used with <code>useReducer</code>, e.g. <code>cartReducer</code>. It never changes the old state.</td></tr>
+  <tr><td>Action / Dispatch</td><td>An action is an object such as <code>{ type: 'ADD_ITEM', payload }</code>; dispatch sends it to the reducer.</td></tr>
+  <tr><td>Mock Data</td><td>The hard-coded A1 sample data. In A2 it lives only in <code>server/data/seedData.js</code> and is copied into MongoDB by the seed script.</td></tr>
+  <tr><td>FlatList</td><td>The React Native list component that renders only the rows on screen, used for the menu, cart and order lists.</td></tr>
+  <tr><td>AsyncStorage</td><td>Simple key–value storage on the device. In A2 it only keeps the login token and user, so the user stays logged in.</td></tr>
+  <tr><td>Debounce</td><td>Waiting until the user stops typing for a set time (400 ms) before running the search.</td></tr>
+  <tr><td>Memoisation</td><td>Caching a result (<code>useMemo</code>), a function (<code>useCallback</code>) or a component render (<code>React.memo</code>) until its inputs change.</td></tr>
+  <tr><td>Expo / Expo Go</td><td>The toolkit used to build and run the React Native app; Expo Go is the phone app that loads it by scanning a QR code.</td></tr>
+  <tr><td>Dine-in / Takeaway</td><td>Order types: eat at a chosen table, or collect at a chosen pickup time.</td></tr>
+  <tr><td>API <span class="new">new</span></td><td>Application Programming Interface: the set of URLs the app calls to read or change data on the server.</td></tr>
+  <tr><td>REST <span class="new">new</span></td><td>A style of API where each URL is a resource (e.g. <code>/api/menu</code>) and the HTTP method says what to do: GET read, POST create, PUT/PATCH update, DELETE remove.</td></tr>
+  <tr><td>Endpoint <span class="new">new</span></td><td>One method + URL pair of the API, e.g. <code>POST /api/orders</code>. Section 8 lists all of them.</td></tr>
+  <tr><td>JSON <span class="new">new</span></td><td>JavaScript Object Notation: the text format used for every request body and response.</td></tr>
+  <tr><td>HTTP Status Code <span class="new">new</span></td><td>The number in each response: 200 OK, 201 Created, 400 Bad Request, 401 Unauthorised, 403 Forbidden, 404 Not Found, 409 Conflict, 500 Server Error.</td></tr>
+  <tr><td>Express <span class="new">new</span></td><td>The Node.js web framework used to build the server (<code>server/server.js</code>).</td></tr>
+  <tr><td>MongoDB <span class="new">new</span></td><td>A document database that stores records as JSON-like documents. Our database is <code>restaurant_app</code>.</td></tr>
+  <tr><td>Collection <span class="new">new</span></td><td>A group of documents in MongoDB, similar to a table, e.g. <code>orders</code>.</td></tr>
+  <tr><td>Mongoose <span class="new">new</span></td><td>The Node.js library that defines schemas and models (with required, unique, enum, min, default rules) and talks to MongoDB.</td></tr>
+  <tr><td>ObjectId <span class="new">new</span></td><td>The unique 24-character id MongoDB gives every document. Other documents store it to refer to it (e.g. an order’s <code>user</code>).</td></tr>
+  <tr><td>Middleware <span class="new">new</span></td><td>A function that runs before the controller, e.g. <code>cors()</code>, <code>express.json()</code>, <code>protect</code>, <code>managerOnly</code>.</td></tr>
+  <tr><td>JWT <span class="new">new</span></td><td>JSON Web Token: a signed token returned at login and sent as <code>Authorization: Bearer &lt;token&gt;</code>; it expires after one day.</td></tr>
+  <tr><td>bcrypt <span class="new">new</span></td><td>A one-way hashing algorithm used to store passwords safely; the real password is never saved.</td></tr>
+  <tr><td>CORS <span class="new">new</span></td><td>Cross-Origin Resource Sharing: lets the app (and Expo web) call the API from a different address.</td></tr>
+  <tr><td>Seeding <span class="new">new</span></td><td>Filling an empty database with starting data (<code>npm run seed</code>).</td></tr>
+  <tr><td>Polling <span class="new">new</span></td><td>Asking the server for fresh data on a timer (every 10 s on Order Tracking).</td></tr>
+</table>
+
+<!-- ================= 2 ================= -->
+<h1>2. Overall Description</h1>
+
+<h2>2.1 User Roles</h2>
+<table>
+  <tr><th style="width:20%">Role</th><th>Key Permissions &amp; Goals</th></tr>
+  <tr><td><b>Customer</b> (diner)</td><td><b>Goals:</b> skip queues and phone calls; see today's specials; book a table for a set time; have food ready on arrival.<br><b>Can:</b> sign up and log in; browse, search, filter and sort the menu; mark favourites; manage the cart and apply promo codes; place Dine-in or Takeaway orders; track own orders; create and cancel own reservations; switch dark mode; log out.<br><b>Cannot:</b> see the Manager Dashboard, other customers' orders or reservations, or change the menu.</td></tr>
+  <tr><td><b>Restaurant Manager</b></td><td><b>Goals:</b> stop taking phone-in orders; digitise the menu; manage reservations efficiently.<br><b>Can:</b> log in; open the Dashboard tab (visible only to this role); move any order through its lifecycle or cancel it; accept or decline reservations; add menu items, edit prices and switch items on or off; view the menu read-only; switch dark mode; log out.<br><b>Cannot:</b> place orders or make reservations from the manager account.</td></tr>
+  <tr><td><b>Guest</b> (not logged in)</td><td>Can only see the Login / Signup screen. Every other screen needs a logged-in user.</td></tr>
+</table>
+
+<h2>2.2 User Stories</h2>
+<h3>Self-interview (the “client meeting”)</h3>
+<p>I interviewed myself as a busy customer of a mid-range desi restaurant in Islamabad. The answers below became the customer stories marked <span class="tag">SI</span>.</p>
+<dl class="qa">
+  <dt>Q1. When do you get frustrated eating out?</dt><dd>Friday nights: I wait 20–30 minutes for a table and then again for food, and the phone line is busy when I try to book.</dd>
+  <dt>Q2. What would make you download a restaurant app?</dt><dd>Booking a table for a set time (e.g. 7:00 PM) and ordering before I arrive, so the food is ready when I sit down.</dd>
+  <dt>Q3. How do you choose what to eat?</dt><dd>I look for the day's specials first, then search for something specific like “biryani”. I want to know the price before I go.</dd>
+  <dt>Q4. What annoys you in food apps?</dt><dd>Ordering something and later being told it's finished. Show me what's unavailable up front. I also like saving favourites.</dd>
+  <dt>Q5. What about special requests and deals?</dt><dd>I often say “no onions” or “less spicy”, and I always look for a promo code.</dd>
+  <dt>Q6. What do you want after ordering?</dt><dd>To see whether my order is being prepared or ready, instead of asking the waiter again and again.</dd>
+  <dt>Q7. Anything else?</dt><dd>A dark mode for late-night use, and no surprises on the bill, so show the tax and service charge clearly.</dd>
+</dl>
+
+<h3>User stories</h3>
+<table>
+  <tr><th style="width:8%">ID</th><th>Story</th><th style="width:12%">Source</th></tr>
+  <tr><td>US-01</td><td>As a <b>customer</b>, I want to book a table for a specific date and time, so that I don't wait in a queue on busy nights.</td><td><span class="tag">SI</span> Q1–Q2</td></tr>
+  <tr><td>US-02</td><td>As a <b>customer</b>, I want to place my order before I arrive (Dine-in with my table), so that my food is ready when I sit down.</td><td><span class="tag">SI</span> Q2</td></tr>
+  <tr><td>US-03</td><td>As a <b>customer</b>, I want to see a “Daily Special” badge on dishes, so that I can pick today's specials quickly.</td><td><span class="tag">SI</span> Q3</td></tr>
+  <tr><td>US-04</td><td>As a <b>customer</b>, I want to search the menu by name, so that I can find a dish like “biryani” without scrolling.</td><td><span class="tag">SI</span> Q3</td></tr>
+  <tr><td>US-05</td><td>As a <b>customer</b>, I want unavailable dishes greyed out with the Add button disabled, so that I never order something that has run out.</td><td><span class="tag">SI</span> Q4</td></tr>
+  <tr><td>US-06</td><td>As a <b>customer</b>, I want to add special instructions such as “no onions” to each item, so that the kitchen gets my request.</td><td><span class="tag">SI</span> Q5</td></tr>
+  <tr><td>US-07</td><td>As a <b>customer</b>, I want to apply a promo code, so that I get the discount I'm entitled to.</td><td><span class="tag">SI</span> Q5</td></tr>
+  <tr><td>US-08</td><td>As a <b>customer</b>, I want to watch my order's status change live, so that I know when it is ready without asking staff.</td><td><span class="tag">SI</span> Q6</td></tr>
+  <tr><td>US-09</td><td>As a <b>customer</b>, I want to see the service charge, tax and discount before I confirm, so that the bill has no surprises.</td><td><span class="tag">SI</span> Q7</td></tr>
+  <tr><td>US-10</td><td>As a <b>customer</b>, I want to switch to dark mode, so that the app is comfortable to use at night.</td><td><span class="tag">SI</span> Q7</td></tr>
+  <tr><td>US-11</td><td>As a <b>customer</b>, I want to save dishes as favourites and sort by price, so that I can decide faster.</td><td><span class="tag">SI</span> Q4</td></tr>
+  <tr><td>US-12</td><td>As a <b>restaurant manager</b>, I want to see incoming orders and move them from Pending to Served, so that I no longer take orders over the phone.</td><td><span class="tag tagm">Manager</span></td></tr>
+  <tr><td>US-13</td><td>As a <b>restaurant manager</b>, I want to accept or decline reservation requests, so that I control table allocation.</td><td><span class="tag tagm">Manager</span></td></tr>
+  <tr><td>US-14</td><td>As a <b>restaurant manager</b>, I want to add dishes and edit prices in the app, so that my digital menu is always current.</td><td><span class="tag tagm">Manager</span></td></tr>
+  <tr><td>US-15</td><td>As a <b>restaurant manager</b>, I want to switch a dish off when it runs out, so that customers can't order it.</td><td><span class="tag tagm">Manager</span></td></tr>
+  <tr><td>US-16 <span class="new">new</span></td><td>As a <b>customer</b>, I want my orders to show on any phone I log in on, so that I can check them from my brother’s phone.</td><td>A2 brief</td></tr>
+  <tr><td>US-17 <span class="new">new</span></td><td>As a <b>customer</b>, I want to stay logged in after closing the app, so that I don’t type my password every time.</td><td>A2 self-test</td></tr>
+  <tr><td>US-18 <span class="new">new</span></td><td>As a <b>restaurant manager</b>, I want to mark a dish unavailable once and have every customer see it, so that nobody orders it.</td><td>A2 brief</td></tr>
+  <tr><td>US-19 <span class="new">new</span></td><td>As a <b>restaurant manager</b>, I want the system to stop two guests booking the same table at the same time, so that I never double-book.</td><td>A2 self-test</td></tr>
+</table>
+
+<!-- ================= 3 ================= -->
+<h1>3. Functional Requirements</h1>
+<p>Each requirement is testable in the running app. IDs are referenced in Section 7.</p>
+
+<h3>3.1 Authentication</h3>
+<table>
+  <tr><th style="width:9%">ID</th><th>Requirement</th></tr>
+  <tr><td>FR-01</td><td>The system shall let the user switch between Login and Signup modes on one screen with a two-option toggle.</td></tr>
+  <tr><td>FR-02</td><td>The system shall require email and password to log in, and additionally full name, confirm password and a role (Customer or Manager) to sign up.</td></tr>
+  <tr><td>FR-03</td><td>The system shall reject submission and show an inline error when the email format is invalid, the password is shorter than 8 characters or has no digit, or the two passwords do not match; each field's error shall clear as soon as that field is edited.</td></tr>
+  <tr><td>FR-04 <span class="new changed">changed</span></td><td>The system shall check credentials by calling <code>POST /api/auth/login</code> (or <code>/register</code>), showing a loading indicator and disabling the submit button until the server answers.</td></tr>
+  <tr><td>FR-05</td><td>The system shall open the Menu for a Customer and the Manager Dashboard for a Manager after successful login, and show an alert with a clear message after a failed login or a duplicate signup email.</td></tr>
+  <tr><td>FR-06</td><td>The system shall log the user out from the Profile screen, clear the cart and reset navigation to the Login screen.</td></tr>
+</table>
+
+<h3>3.2 Menu</h3>
+<table>
+  <tr><th style="width:9%">ID</th><th>Requirement</th></tr>
+  <tr><td>FR-07 <span class="new changed">changed</span></td><td>The system shall load the menu from <code>GET /api/menu</code>, showing a loading indicator meanwhile, and the server’s error message with a Retry button if the request fails.</td></tr>
+  <tr><td>FR-08</td><td>The system shall show horizontal category chips (All, Starters, Mains, Desserts, Drinks) and list only the dishes of the selected category.</td></tr>
+  <tr><td>FR-09</td><td>The system shall show each dish as a card with image, name, description and price, a “Daily Special” badge when <code>isSpecial</code> is true, and a greyed-out card with a disabled Add button when <code>isAvailable</code> is false.</td></tr>
+  <tr><td>FR-10</td><td>The system shall reload the menu when the user pulls the list down (pull to refresh).</td></tr>
+  <tr><td>FR-11</td><td>The system shall show the number of dishes currently listed in the Menu header title.</td></tr>
+  <tr><td>FR-12</td><td>The system shall let the customer mark or unmark a dish as a favourite with a heart icon, and sort the list by Featured, price low to high, price high to low, or name A to Z.</td></tr>
+</table>
+
+<h3>3.3 Search</h3>
+<table>
+  <tr><th style="width:9%">ID</th><th>Requirement</th></tr>
+  <tr><td>FR-13</td><td>The system shall filter dishes by name or description 400 ms after the user stops typing in the search bar.</td></tr>
+  <tr><td>FR-14</td><td>The system shall focus the search input when the search icon is tapped, and empty it while keeping focus when the clear button is tapped.</td></tr>
+  <tr><td>FR-15</td><td>The system shall keep the last five distinct search terms and show them as tappable suggestions when the search box is focused and empty.</td></tr>
+  <tr><td>FR-16</td><td>The system shall show a friendly empty-state message when no dish matches the search.</td></tr>
+  <tr><td>FR-17</td><td>The system shall show a floating “Back to top” button after the list is scrolled more than 300 px, which scrolls the list back to the first item.</td></tr>
+</table>
+
+<h3>3.4 Cart</h3>
+<table>
+  <tr><th style="width:9%">ID</th><th>Requirement</th></tr>
+  <tr><td>FR-18</td><td>The system shall add a dish to the cart from its menu card, increasing the quantity if it is already in the cart.</td></tr>
+  <tr><td>FR-19</td><td>The system shall let the customer increase or decrease each item's quantity, removing the item when its quantity reaches zero, and remove an item directly with a Remove button.</td></tr>
+  <tr><td>FR-20</td><td>The system shall let the customer type special instructions for each cart item.</td></tr>
+  <tr><td>FR-21 <span class="new changed">changed</span></td><td>The system shall validate promo codes with <code>POST /api/promo/validate</code> (WELCOME10 = 10%, FEAST20 = 20%, case-insensitive) and show the server’s error for any other code.</td></tr>
+  <tr><td>FR-22</td><td>The system shall display the total number of items in the cart as a badge on the Cart tab icon, updating immediately.</td></tr>
+</table>
+
+<h3>3.5 Reservation</h3>
+<table>
+  <tr><th style="width:9%">ID</th><th>Requirement</th></tr>
+  <tr><td>FR-23</td><td>The system shall offer the next 7 dates and hourly time slots from 12:00 to 22:00 for booking.</td></tr>
+  <tr><td>FR-24</td><td>The system shall disable a time slot when no table with enough seats is free at that date and time, or when the slot is less than one hour away.</td></tr>
+  <tr><td>FR-25</td><td>The system shall validate that the date is not in the past, the party size is between 1 and 12, and the phone number matches <code>03XX-XXXXXXX</code>.</td></tr>
+  <tr><td>FR-26</td><td>The system shall show a confirmation modal summarising date, time, guests, assigned table, name and phone before saving a reservation with status Pending.</td></tr>
+  <tr><td>FR-27</td><td>The system shall list the customer's reservations with their status, and cancel one only after the customer confirms in an alert.</td></tr>
+</table>
+
+<h3>3.6 Orders</h3>
+<table>
+  <tr><th style="width:9%">ID</th><th>Requirement</th></tr>
+  <tr><td>FR-28</td><td>The system shall calculate subtotal, service charge (5%), sales tax (15%), promo discount and grand total on the Order Summary screen.</td></tr>
+  <tr><td>FR-29</td><td>The system shall require the customer to choose Dine-in with a table or Takeaway with a pickup time before placing an order.</td></tr>
+  <tr><td>FR-30</td><td>The system shall create an order with a unique id, items, total, type, status Pending and a timestamp, empty the cart, and open the Order Tracking screen.</td></tr>
+  <tr><td>FR-31 <span class="new changed">changed</span></td><td>The system shall show the order status stored on the server; the A1 automatic demo timer is removed, and only the manager changes the status.</td></tr>
+  <tr><td>FR-32</td><td>The system shall show a four-step progress indicator and an elapsed-time counter updated every second on the Order Tracking screen.</td></tr>
+  <tr><td>FR-33</td><td>The system shall list the customer's own orders with status and total, each opening its tracking screen.</td></tr>
+</table>
+
+<h3>3.7 Manager Dashboard</h3>
+<table>
+  <tr><th style="width:9%">ID</th><th>Requirement</th></tr>
+  <tr><td>FR-34</td><td>The system shall show the Dashboard tab only when the logged-in user's role is manager.</td></tr>
+  <tr><td>FR-35 <span class="new changed">changed</span></td><td>The system shall list all orders from <code>GET /api/orders</code> on the Incoming Orders tab with buttons for only the legal next statuses (Pending → Preparing or Cancel; Preparing → Ready; Ready → Served).</td></tr>
+  <tr><td>FR-36</td><td>The system shall let the manager accept or decline each Pending reservation on the Reservations tab.</td></tr>
+  <tr><td>FR-37</td><td>The system shall let the manager add a menu item (name, price, category, optional description), edit an item's price and toggle its availability on the Menu Management tab.</td></tr>
+  <tr><td>FR-38 <span class="new changed">changed</span></td><td>The system shall save menu changes on the server, so every customer sees them after a refresh, and keep all orders, reservations and menu edits after the app is closed or reinstalled.</td></tr>
+</table>
+
+<h3>3.8 Server, Database and Sync <span class="new">new</span></h3>
+<table>
+  <tr><th style="width:9%">ID</th><th>Requirement</th></tr>
+  <tr><td>FR-39</td><td>The system shall hash every password with bcrypt before saving it, return 409 when an email is already registered, and never include the password (plain or hashed) in any response.</td></tr>
+  <tr><td>FR-40</td><td>The system shall return a JWT that expires after one day on successful login, store it with the user in AuthContext and AsyncStorage, restore it when the app starts, and clear both on logout or when the server answers 401.</td></tr>
+  <tr><td>FR-41</td><td>The system shall allow anyone to read the menu but require a valid manager token to add, edit or delete a menu item (401 without a token, 403 with a customer token).</td></tr>
+  <tr><td>FR-42</td><td>The system shall filter <code>GET /api/menu</code> by the optional <code>category</code> and case-insensitive <code>search</code> query parameters.</td></tr>
+  <tr><td>FR-43</td><td>The system shall reload the list from the server after each manager change (add item, edit price, toggle availability) and when a customer pulls to refresh or returns to the Menu tab.</td></tr>
+  <tr><td>FR-44</td><td>The system shall save each order with the id of the customer who placed it and return only that customer’s orders from <code>GET /api/orders/my</code>.</td></tr>
+  <tr><td>FR-45</td><td>The system shall calculate the order total on the server from database prices and its own promo list, ignoring any total sent by the app, and reject orders that contain unavailable or unknown items with 400.</td></tr>
+  <tr><td>FR-46</td><td>The system shall allow order status changes only forward (Pending → Preparing → Ready → Served) and cancellation only while Pending; any other change shall return 400 with a message.</td></tr>
+  <tr><td>FR-47</td><td>The system shall request <code>GET /api/orders/my</code> every 10 seconds while the Order Tracking screen is open, and stop the timer when the screen closes or the order is finished.</td></tr>
+  <tr><td>FR-48</td><td>The system shall check, before saving a reservation, that the table exists, has enough seats and is not held by another Pending or Accepted booking at the same date and time, and return 409 if it is taken.</td></tr>
+  <tr><td>FR-49</td><td>The system shall let the manager accept or decline a Pending reservation with <code>PATCH /api/reservations/:id</code>, and the customer cancel their own booking with <code>PATCH /api/reservations/:id/cancel</code>.</td></tr>
+  <tr><td>FR-50</td><td>The system shall answer 400 for an invalid MongoDB id, 404 “Route not found” for unknown URLs, and a JSON error with status 500 for unexpected server errors, without crashing.</td></tr>
+</table>
+
+<!-- ================= 4 ================= -->
+<h1>4. Non-Functional Requirements</h1>
+<table>
+  <tr><th style="width:17%">Category</th><th style="width:8%">ID</th><th>Requirement (measurable where possible)</th></tr>
+  <tr><td rowspan="3"><b>Usability</b></td><td>NFR-01</td><td>A first-time customer shall be able to go from login to a placed order in under 2 minutes and 10 taps or fewer (excluding typing).</td></tr>
+  <tr><td>NFR-02</td><td>Every tappable control shall have a touch target of at least 44 × 44 pt and an accessibility label; icon-only buttons (heart, search, clear) shall announce their action to screen readers.</td></tr>
+  <tr><td>NFR-03</td><td>Every error message shall say what went wrong and how to fix it (e.g. “Use the format 03XX-XXXXXXX”). Text shall meet a 4.5:1 contrast ratio in both themes.</td></tr>
+  <tr><td rowspan="3"><b>Performance</b></td><td>NFR-04</td><td>Tab screens other than the Menu shall render within 300 ms of navigation on a mid-range Android phone; the Menu's only wait is the deliberate 1.5-second simulated load.</td></tr>
+  <tr><td>NFR-05</td><td>Menu, cart and order lists shall use <code>FlatList</code> with a stable <code>keyExtractor</code> and scroll at 60 fps with 50+ items.</td></tr>
+  <tr><td>NFR-06</td><td>Toggling a favourite shall re-render only the affected <code>MenuItemCard</code> (checked with <code>console.log</code>), using <code>React.memo</code>, <code>useCallback</code> and <code>useMemo</code>.</td></tr>
+  <tr><td rowspan="2"><b>Responsiveness</b></td><td>NFR-07</td><td>Layouts shall use Flexbox and percentage widths with no fixed screen width, and work from a 360 × 640 dp phone to a 768 dp-wide tablet in portrait, and in a web browser.</td></tr>
+  <tr><td>NFR-08</td><td>Content shall respect safe areas (notches, home indicator); forms shall remain usable when the keyboard is open (<code>KeyboardAvoidingView</code>, scrollable screens).</td></tr>
+  <tr><td rowspan="3"><b>Maintainability</b></td><td>NFR-09</td><td>Source code shall be organised under <code>src/</code> in <code>components</code>, <code>screens</code>, <code>context</code>, <code>reducers</code>, <code>hooks</code>, <code>data</code> and <code>navigation</code> (plus <code>theme</code>, <code>utils</code>, <code>constants</code>).</td></tr>
+  <tr><td>NFR-10</td><td>UI pieces used on two or more screens (buttons, inputs, chips, status pills, steppers) shall be shared components; colours shall come only from the theme file; rates, timings and statuses shall be named constants.</td></tr>
+  <tr><td>NFR-11</td><td>Reducers shall be pure functions covered by Jest unit tests (at least six cart cases); screens shall contain no business logic that belongs in a custom hook.</td></tr>
+  <tr><td rowspan="3"><b>Data handling</b> <span class="new changed">changed</span></td><td>NFR-12</td><td>MongoDB shall be the single source of truth for users, menu, tables, reservations and orders; the app shall keep only the login token and the cart locally, and the A1 mock menu and users files shall be removed.</td></tr>
+  <tr><td>NFR-13</td><td>Every screen that loads server data shall show a loading state, an error message with Retry, and support pull to refresh; requests shall time out after 10 seconds with a clear “Network request failed” message.</td></tr>
+  <tr><td>NFR-14</td><td>The server address (<code>BASE_URL</code>) shall be defined in one place only (<code>src/api/client.js</code>).</td></tr>
+  <tr><td rowspan="3"><b>Security</b> <span class="new">new</span></td><td>NFR-16</td><td>Secrets (<code>MONGO_URI</code>, <code>JWT_SECRET</code>) shall live only in <code>server/.env</code>, which is listed in <code>.gitignore</code>; only <code>.env.example</code> with empty values is committed.</td></tr>
+  <tr><td>NFR-17</td><td>Passwords shall be stored only as bcrypt hashes (10 salt rounds) and excluded from queries by default (<code>select: false</code>).</td></tr>
+  <tr><td>NFR-18</td><td>The server shall trust nothing from the client: it validates every body, re-checks roles from the database user, and computes prices itself.</td></tr>
+  <tr><td><b>Performance (API)</b> <span class="new">new</span></td><td>NFR-19</td><td>On a local network, each API request shall answer within 500 ms for the seeded data set (measured in Postman / Newman: average 14 ms).</td></tr>
+  <tr><td><b>Portability</b></td><td>NFR-15</td><td>The app shall run in Expo Go on Android and iOS without native build steps and without any state-management library; the server shall run on Node.js LTS on Windows, macOS or Linux with MongoDB Atlas or a local MongoDB.</td></tr>
+</table>
+
+<!-- ================= 5 ================= -->
+<h1>5. Database Design (MongoDB) <span class="new">replaces the A1 mock data model</span></h1>
+<p>The A1 mock data sets became collections in the MongoDB database <b><code>restaurant_app</code></b>. Each collection has a Mongoose model in <code>server/models</code>. Every document has an automatic <code>_id</code> (ObjectId). Documents refer to each other by storing that id (shown as <b>→</b> below). Categories and promo codes are fixed lists kept as constants on the server (<code>server/config/constants.js</code>), not collections.</p>
+<table>
+  <tr><th style="width:14%">Collection</th><th style="width:44%">Fields and Types</th><th>Relationships and Rules</th></tr>
+  <tr><td><b>users</b><br><span class="small">models/User.js</span></td><td><code>_id</code> ObjectId<br><code>name</code> String <b>required</b>, trimmed, max 80<br><code>email</code> String <b>required, unique</b>, lowercase, valid email format<br><code>password</code> String <b>required</b>, min 8, bcrypt hash, <code>select: false</code><br><code>role</code> String enum [customer, manager], default customer<br><code>createdAt</code>, <code>updatedAt</code> Date (timestamps)</td><td>Referenced by <code>orders.user</code> and <code>reservations.user</code> (one user → many orders / reservations). Password is hashed in a <code>pre('save')</code> hook and removed from every JSON response. Duplicate email → 409.</td></tr>
+  <tr><td><b>menuitems</b><br><span class="small">models/MenuItem.js</span></td><td><code>_id</code> ObjectId<br><code>name</code> String <b>required</b>, max 80<br><code>description</code> String, default ""<br><code>price</code> Number <b>required</b>, <b>min 0</b> (never negative)<br><code>category</code> String <b>required</b>, enum [Starters, Mains, Desserts, Drinks]<br><code>image</code> String (optional URL), default ""<br><code>isSpecial</code> Boolean default false<br><code>isAvailable</code> Boolean default true<br><code>createdAt</code>, <code>updatedAt</code></td><td>Referenced by <code>orders.items[].menuItem</code>. Index on <code>{category, name}</code>. Only managers may create, update or delete. Seeded with the 16 A1 dishes.</td></tr>
+  <tr><td><b>tables</b><br><span class="small">models/Table.js</span></td><td><code>_id</code> ObjectId<br><code>tableNumber</code> String <b>required, unique</b> (e.g. "T1")<br><code>seats</code> Number <b>required</b>, min 1, max 20<br><code>area</code> String, default "Main hall"</td><td>Referenced by <code>reservations.table</code> (one table → many reservations, but at most one active booking per date + time slot). Orders store <code>tableNumber</code> for Dine-in. Seeded with 6 tables (T1–T6, 2–12 seats).</td></tr>
+  <tr><td><b>reservations</b><br><span class="small">models/Reservation.js</span></td><td><code>_id</code> ObjectId<br><code>user</code> ObjectId → users, <b>required</b><br><code>table</code> ObjectId → tables, <b>required</b><br><code>name</code> String <b>required</b><br><code>phone</code> String <b>required</b>, must match 03XX-XXXXXXX<br><code>date</code> String <b>required</b>, YYYY-MM-DD<br><code>timeSlot</code> String <b>required</b>, enum 12:00 … 22:00<br><code>partySize</code> Number <b>required</b>, min 1, max 12<br><code>status</code> enum [Pending, Accepted, Declined, Cancelled], default Pending<br><code>createdAt</code>, <code>updatedAt</code> (timestamps on)</td><td>Each reservation stores the id of the customer who made it and of the table it holds. Index on <code>{table, date, timeSlot}</code>. Rule: a table can have only one Pending or Accepted booking per date + slot (checked before saving → 409), and <code>table.seats ≥ partySize</code>. Booking must be at least 1 hour ahead.</td></tr>
+  <tr><td><b>orders</b><br><span class="small">models/Order.js</span></td><td><code>_id</code> ObjectId<br><code>user</code> ObjectId → users, <b>required</b><br><code>items</code> [ { <code>menuItem</code> ObjectId → menuitems <b>required</b>, <code>name</code> String, <code>price</code> Number min 0, <code>quantity</code> Number min 1 max 50, <code>note</code> String } ] (at least 1)<br><code>subtotal</code>, <code>serviceCharge</code>, <code>salesTax</code>, <code>discount</code>, <code>total</code> Number <b>required</b>, min 0<br><code>promoCode</code> String or null<br><code>type</code> enum [Dine-in, Takeaway] <b>required</b><br><code>tableNumber</code> / <code>pickupTime</code> String<br><code>status</code> enum [Pending, Preparing, Ready, Served, Cancelled], default Pending<br><code>statusHistory</code> [ {status, at} ]<br><code>createdAt</code>, <code>updatedAt</code> (timestamps on)</td><td>Each order stores the id of the user who placed it and the id of each menu item. Item name and price are <b>copied</b> at order time, so later price changes don’t alter old bills. Totals are always computed by the server. Status follows the state machine in Figure 8.</td></tr>
+</table>
+<p class="small">Still on the phone: the <b>cart</b> (<code>CartContext</code> + <code>cartReducer</code>, until the order is placed) and the <b>login</b> (<code>@restaurant/auth</code> in AsyncStorage: token + name, email, role).</p>
+
+<!-- ================= 6 ================= -->
+<h1>6. UML Diagrams</h1>
+<p>The diagrams below are also saved as PNG files in <code>A1/UML</code>.</p>
+
+<div class="fig"><img src="../../A1/UML/01_use_case.png" alt="Use case diagram"></div>
+<div class="caption">Figure 1 – Use Case Diagram: Customer and Restaurant Manager</div>
+<p>The system boundary contains 19 numbered use cases and 3 included helper use cases. The Customer (left, blue lines) signs up, browses, orders, tracks orders and manages reservations. The Restaurant Manager (right, green lines) updates order status, handles bookings and maintains the menu. Log In, Toggle Dark Mode and Log Out are shared. <i>Place Order</i> «includes» <i>Apply Promo Code</i> (as in the brief; the step is shown on every checkout even when no code is entered) and <i>Calculate Totals</i>. <i>Reserve Table</i> «includes» <i>Check Table Availability</i>, and <i>Log In</i> «includes» <i>Validate Credentials</i>. The optional behaviours <i>Search</i>, <i>Filter/Sort</i> and <i>Mark Favourite</i> «extend» <i>Browse Menu</i>, and <i>Cancel Reservation</i> «extends» <i>Reserve Table</i>.</p>
+
+<div class="fig"><img src="../../A1/UML/02_class.png" alt="Class diagram" style="max-height:215mm"></div>
+<div class="caption">Figure 2 – Class Diagram</div>
+<p>The abstract <b>User</b> class holds shared attributes and is specialised by <b>Customer</b> and <b>Manager</b> (inheritance). A Customer owns exactly one <b>Cart</b> (composition), which contains zero or more <b>CartItem</b>s, each referring to one <b>MenuItem</b>. Each <b>Category</b> groups one or more MenuItems. A Customer places 0..* <b>Order</b>s, and each order keeps a 1..* snapshot of CartItems plus its <b>OrderStatus</b> enumeration. A Customer makes 0..* <b>Reservation</b>s, each booking exactly one <b>Table</b>. The Manager manages orders and maintains menu items. Attributes are shown with their JavaScript types, and operations match the reducer actions in the code.</p>
+
+<div class="fig"><img src="../../A1/UML/03_sequence.png" alt="Sequence diagram"></div>
+<div class="caption">Figure 3 – Sequence Diagram: “Customer places an order”</div>
+<p>The scenario starts when the customer taps <i>Add to Cart</i>. The memoised <code>MenuItemCard</code> calls the stable <code>onAddToCart</code> handler, which dispatches <code>ADD_ITEM</code> to <code>cartReducer</code>, and the tab badge updates. On the Cart screen the customer adjusts quantities and applies a promo code (the <i>alt</i> fragment shows the valid and invalid branches). The Order Summary computes totals with <code>useMemo</code>. Placing the order dispatches <code>PLACE_ORDER</code> to <code>ordersReducer</code>, an effect saves to AsyncStorage, and the cart is cleared. Navigation then opens <b>Order Tracking</b>, where a <code>setInterval</code> inside <code>useEffect</code> (the <i>loop</i> fragment) updates the timer and moves the status forward.</p>
+
+<div class="fig"><img src="../../A1/UML/04_state.png" alt="State machine diagram"></div>
+<div class="caption">Figure 4 – State Machine Diagram: Order lifecycle</div>
+<p>An order is created in <b>Pending</b>. It moves to <b>Preparing</b>, <b>Ready</b> and <b>Served</b> either automatically (10 s, 20 s and 30 s after placement, demo timings) or when the manager presses the matching button. The manager may <b>Cancel</b> an order only while it is Pending or Preparing. Served and Cancelled are final states. The same transition table (<code>ALLOWED_TRANSITIONS</code>) is enforced by <code>ordersReducer</code>, so an illegal jump (e.g. Served → Pending) is ignored. Once a manager changes a status by hand, <code>manualOverride</code> stops the automatic timers.</p>
+
+<div class="fig"><img src="../../A1/UML/05_component.png" alt="Component diagram"></div>
+<div class="caption">Figure 5 – Component Diagram of the React Native app</div>
+<p><code>App.js</code> wraps the app in six context providers. The Cart, Orders, Menu and Reservations providers own their state through reducers. Orders, Menu and Reservations use the custom hook <code>usePersistedReducer</code>, which loads from and saves to AsyncStorage. Reducers take their initial state from the mock data files. <code>AppNavigator</code> builds a root stack (Login → Main), bottom tabs and one nested stack per tab. Screens read global state through the consumer hooks (<code>useAuth</code>, <code>useCart</code>…), use the custom hooks <code>useForm</code>, <code>useDebounce</code> and <code>useReservation</code>, and are built from shared components such as the memoised <code>MenuItemCard</code>.</p>
+
+<h2>Assignment 2 diagrams <span class="new">new</span></h2>
+<p>Figures 1–5 are the A1 diagrams and still describe the app's screens and classes. In A2, Figure 3 is redrawn as Figure 6 (with the server), Figure 4 is replaced by Figure 8 (stricter status rules), and Figure 7 is new.</p>
+<div class="fig"><img src="../diagrams/01_sequence_place_order.png" alt="Sequence diagram with server"></div>
+<div class="caption">Figure 6 – Sequence Diagram: “Customer places an order” (App, Express Server, MongoDB)</div>
+<p>The app sends <code>POST /api/orders</code> with the JWT in the Authorization header and only the item ids, quantities, notes, order type and promo code. The Express server verifies the token (<code>protect</code>), loads the user, and fetches the current menu items from MongoDB. If any item is unavailable it answers <b>400</b> and the app shows the server's message. Otherwise it calculates the total from the database prices, saves the order with status Pending, and answers <b>201 Created</b> with the order. The app clears the cart and opens Order Tracking, which repeats <code>GET /api/orders/my</code> every 10 seconds (the <i>loop</i> fragment) so the customer sees each status the manager sets.</p>
+
+<div class="fig"><img src="../diagrams/02_deployment.png" alt="Deployment diagram"></div>
+<div class="caption">Figure 7 – Deployment Diagram</div>
+<p>The customer's phone and the manager's phone (or an Android emulator) run the same React Native app in Expo Go and keep only the login token in AsyncStorage. Both talk HTTP/JSON over the same Wi-Fi to the developer's laptop at <code>http://&lt;laptop-IP&gt;:5000</code> (the emulator uses <code>10.0.2.2:5000</code>). The laptop runs Node.js with the Express server and Mongoose, plus the Expo dev server. Mongoose connects to the <code>restaurant_app</code> database on MongoDB Atlas (or a local MongoDB) using <code>MONGO_URI</code>. Phones never connect to the database directly.</p>
+
+<div class="fig"><img src="../diagrams/03_state_v2.png" alt="State machine v2"></div>
+<div class="caption">Figure 8 – State Machine Diagram: Order lifecycle enforced by the server</div>
+<p>An order starts as Pending when <code>POST /api/orders</code> succeeds. The manager moves it forward one step at a time with <code>PATCH /api/orders/:id/status</code>. Cancelling is allowed only from Pending. Skipping a step, going back, or any change to a Served or Cancelled order is rejected with <b>400</b> and a message (<code>ORDER_TRANSITIONS</code> in <code>server/config/constants.js</code>).</p>
+
+<!-- ================= 7 ================= -->
+<h1>7. MVP Frontend Development (React Native)</h1>
+<p>Each subsection gives the screen's purpose, UI elements, navigation entry and exit points, local data used, and the hooks used with the reason. Sections 7.1–7.8 correspond to Questions 3–10.</p>
+
+<div class="screen">
+<h2>7.1 Login and Signup Screen <span class="small">(Q3 · Q6 · Q9 — <code>LoginScreen.js</code>)</span></h2>
+<table>
+  <tr><td>Purpose</td><td>Authenticate an existing user or create a new account, then send the user to the right home screen for their role. FR-01 – FR-05.</td></tr>
+  <tr><td>UI elements</td><td>Brand heading; Log in / Sign up segmented toggle; Full name (signup); Email; Password with Show/Hide button; Confirm password and Customer/Manager role selector (signup); inline red error texts; submit button with ActivityIndicator; demo-account quick-fill buttons.</td></tr>
+  <tr><td>Navigation</td><td><b>Entry:</b> app start (initial route) and after Logout (stack reset). <b>Exit:</b> on success, <code>resetRoot('Main')</code> opens the <i>MenuTab</i> for customers or the <i>DashboardTab</i> for managers, removing Login from history. On failure the user stays on the screen and sees an alert.</td></tr>
+  <tr><td>Local data</td><td><code>users</code> from <code>src/data/users.js</code> (via <code>AuthContext</code>, which also stores new signups).</td></tr>
+  <tr><td>Hooks &amp; why</td><td><code>useState</code> for <code>mode</code>, <code>showPassword</code> and <code>isSubmitting</code>: independent UI flags. <code>useForm</code> (custom, Q9) for values, errors, <code>handleChange</code> and <code>handleSubmit</code>; it clears a field's error on edit. <code>useCallback</code> for a mode-aware <code>validate</code>. <code>useRef</code> + <code>useEffect</code> to hold the 1-second <code>setTimeout</code> id and clear it on unmount. <code>useAuth</code> (context) for <code>users</code>, <code>login</code> and <code>registerUser</code>.</td></tr>
+</table>
+</div>
+
+<div class="screen">
+<h2>7.2 Menu Browsing Screen <span class="small">(Q4 · Q8 — <code>MenuScreen.js</code>)</span></h2>
+<table>
+  <tr><td>Purpose</td><td>Show the restaurant's dishes by category so customers can choose and add them to the cart. FR-07 – FR-12.</td></tr>
+  <tr><td>UI elements</td><td>Loading spinner; error state with Retry; category chips; sort button; <code>FlatList</code> of <code>MenuItemCard</code>s (image, Daily Special badge, name, description, price, “n in cart”, heart, Add to Cart / Unavailable); pull to refresh; header title “Menu (n)”.</td></tr>
+  <tr><td>Navigation</td><td><b>Entry:</b> after customer login (default tab) or the Menu tab (both roles; read-only for managers). <b>Exit:</b> any bottom tab. Adding to the cart does not navigate, but updates the Cart tab badge.</td></tr>
+  <tr><td>Local data</td><td><code>menu.js</code> through <code>MenuContext</code> (so Manager edits appear instantly); <code>categories.js</code>; the cart from <code>CartContext</code> for quantities.</td></tr>
+  <tr><td>Hooks &amp; why</td><td><code>useState</code> for <code>menuItems</code>, <code>isLoading</code>, <code>error</code>, <code>refreshing</code> and <code>selectedCategory</code>. <code>useEffect</code> with <code>[]</code> starts the 1.5 s load once and returns a cleanup that clears the timer. A second <code>useEffect</code> syncs Manager edits, and a third sets the header title from the item count. In Q4, filtering was a <code>useEffect</code> on <code>[selectedCategory, menuItems]</code>. In Q8 it became one <code>useMemo</code> (category + search + sort), because derived data should not be stored in state. <code>useCallback</code> keeps <code>handleAddToCart</code> and <code>handleToggleFavorite</code> stable so <code>React.memo</code> can skip unchanged cards.</td></tr>
+</table>
+</div>
+
+<div class="screen">
+<h2>7.3 Search and Scroll Controls <span class="small">(Q5 · Q9 — part of <code>MenuScreen.js</code>)</span></h2>
+<table>
+  <tr><td>Purpose</td><td>Find dishes quickly and move around a long list. FR-13 – FR-17.</td></tr>
+  <tr><td>UI elements</td><td>Search bar with a search icon (focuses input) and a clear button; recent-search chips; empty-state card; floating “Back to top” button; small “Renders: n” debug label.</td></tr>
+  <tr><td>Navigation</td><td>Lives inside the Menu screen, so it has the same entry and exit points. No navigation of its own.</td></tr>
+  <tr><td>Local data</td><td>The loaded <code>menuItems</code>; <code>recentSearches</code> (last 5 terms, in state).</td></tr>
+  <tr><td>Hooks &amp; why</td><td><code>useRef</code> for the <code>TextInput</code> (focus), the <code>FlatList</code> (<code>scrollToOffset</code>), the render counter and the previous query. Refs persist across renders without causing re-renders. In Q5 a <code>useRef</code> also held the debounce timeout id. In Q9 this was replaced by the <code>useDebounce(value, 400)</code> custom hook. <code>useState</code> for <code>showBackToTop</code> (set when the offset passes 300 px), <code>isSearchFocused</code> and <code>recentSearches</code>.</td></tr>
+</table>
+</div>
+
+<div class="screen">
+<h2>7.4 Profile and Theme Screen <span class="small">(Q6 — <code>ProfileScreen.js</code>, <code>src/context</code>)</span></h2>
+<table>
+  <tr><td>Purpose</td><td>Show who is logged in, switch light/dark mode for the whole app, and log out. FR-06, FR-34.</td></tr>
+  <tr><td>UI elements</td><td>Avatar with initials; name; email; role pill; Dark mode <code>Switch</code>; Log out button with confirmation.</td></tr>
+  <tr><td>Navigation</td><td><b>Entry:</b> Profile tab (both roles). <b>Exit:</b> Log out resets the root stack to Login; the other tabs remain available.</td></tr>
+  <tr><td>Local data</td><td>The logged-in user from <code>AuthContext</code>; <code>isDark</code> and the palettes from <code>ThemeContext</code> / <code>src/theme/colors.js</code> (sky blue, white and light green).</td></tr>
+  <tr><td>Hooks &amp; why</td><td><code>useContext</code> through the custom consumer hooks <code>useAuth</code> and <code>useTheme</code>, which throw a descriptive error outside their provider. Context avoids passing <code>user</code> and <code>colors</code> through every navigator and screen. <code>useCart</code> clears the cart on logout. Inside the providers, <code>useState</code>, <code>useCallback</code> and <code>useMemo</code> keep the context value stable.</td></tr>
+</table>
+</div>
+
+<div class="screen">
+<h2>7.5 Cart Screen <span class="small">(Q7 — <code>CartScreen.js</code>, <code>cartReducer.js</code>, <code>CartContext.js</code>)</span></h2>
+<table>
+  <tr><td>Purpose</td><td>Review and adjust the basket before checkout. FR-18 – FR-22.</td></tr>
+  <tr><td>UI elements</td><td><code>FlatList</code> of <code>CartItemRow</code>s (name, unit price, line total, − / + stepper, Remove, special-instructions input); promo code input with Apply, applied-code banner with Remove, error text; subtotal; Review order button; Clear cart; empty state with “Browse the menu”.</td></tr>
+  <tr><td>Navigation</td><td><b>Entry:</b> Cart tab (customer only; badge shows the item count). <b>Exit:</b> “Review order” pushes <i>OrderSummary</i> in the Cart stack; “Browse the menu” switches to the Menu tab.</td></tr>
+  <tr><td>Local data</td><td>Cart state <code>{ items, promoCode, discountPercent }</code>; <code>promoCodes.js</code>.</td></tr>
+  <tr><td>Hooks &amp; why</td><td><code>useReducer</code> (inside <code>CartProvider</code>) with <code>cartReducer</code>, because the actions (ADD_ITEM, REMOVE_ITEM, INCREMENT, DECREMENT, UPDATE_NOTE, CLEAR_CART, APPLY_PROMO, REMOVE_PROMO) all change related fields and are easier to test as a pure function. <code>useCart</code> exposes <code>state</code>, <code>dispatch</code> and <code>itemCount</code> (a <code>useMemo</code>). <code>useState</code> holds the promo input text and its error; <code>useCallback</code> keeps the row handlers stable.</td></tr>
+</table>
+</div>
+
+<div class="screen">
+<h2>7.6 Order Summary Screen <span class="small">(Q8 · Q10 — <code>OrderSummaryScreen.js</code>, <code>MenuItemCard.js</code>)</span></h2>
+<table>
+  <tr><td>Purpose</td><td>Show a clear bill and confirm how the customer wants the order, then place it. FR-28 – FR-30.</td></tr>
+  <tr><td>UI elements</td><td>Item lines with notes; Subtotal, Service charge (5%), Sales tax (15%), Promo discount and Grand total; Dine-in / Takeaway toggle; table chips (T1–T6 with seats) or pickup-time chips; “Place order · Rs …” button; “Demo only: no real payment” note.</td></tr>
+  <tr><td>Navigation</td><td><b>Entry:</b> “Review order” on the Cart screen. <b>Exit:</b> Back returns to Cart. Place order navigates to <i>OrdersTab › OrderTracking</i> for the new order and pops the Cart stack to its top.</td></tr>
+  <tr><td>Local data</td><td>Cart from <code>CartContext</code>; <code>mockTables</code>; rate constants in <code>src/constants/pricing.js</code>.</td></tr>
+  <tr><td>Hooks &amp; why</td><td><code>useMemo</code> computes the totals, depending only on <code>cart.items</code> and <code>cart.discountPercent</code>. <code>useState</code> for <code>orderType</code>, <code>tableId</code> and <code>pickupTime</code>. <code>useOrders</code> dispatches <code>PLACE_ORDER</code>; <code>useCart</code> dispatches <code>CLEAR_CART</code>. On the Menu, <code>MenuItemCard</code> is wrapped in <code>React.memo</code> and receives <code>useCallback</code> handlers, so tapping one heart re-renders one card.</td></tr>
+</table>
+</div>
+
+<div class="screen">
+<h2>7.7 Table Reservation Screen <span class="small">(Q9 — <code>ReservationScreen.js</code>, <code>useReservation.js</code>)</span></h2>
+<table>
+  <tr><td>Purpose</td><td>Let a customer request a table for a date, time and party size, and manage their bookings. FR-23 – FR-27.</td></tr>
+  <tr><td>UI elements</td><td>Date chips (next 7 days); party-size stepper (1–12); 11 time-slot chips (disabled ones are struck through); “Table T… is free” note; Name and Mobile inputs; error texts; Review booking button; confirmation <code>Modal</code> (bottom sheet) with Edit / Confirm booking; My Reservations cards with status pill and Cancel booking.</td></tr>
+  <tr><td>Navigation</td><td><b>Entry:</b> Reserve tab (customer only). <b>Exit:</b> any tab. The modal opens and closes on the same screen.</td></tr>
+  <tr><td>Local data</td><td><code>mockTables</code>, <code>TIME_SLOTS</code>, and reservations from <code>ReservationsContext</code> (seeded with <code>mockReservations</code>).</td></tr>
+  <tr><td>Hooks &amp; why</td><td>The custom hook <code>useReservation</code> holds all business logic: date, slot, party size, contact, <code>findFreeTable</code>, slot availability (<code>useMemo</code>), validation, <code>createReservation</code> and <code>cancelReservation</code>. It returns data and functions only, never JSX. The screen keeps only UI state (<code>useState</code> for modal visibility and the success message). Hook rules followed: names start with <code>use</code>, hooks are called at the top level, and no hook returns JSX.</td></tr>
+</table>
+</div>
+
+<div class="screen">
+<h2>7.8 Order Tracking and Manager Dashboard <span class="small">(Q10 — <code>OrderTrackingScreen.js</code>, <code>MyOrdersScreen.js</code>, <code>ManagerDashboardScreen.js</code>)</span></h2>
+<table>
+  <tr><td>Purpose</td><td>Customers follow their order live. The manager runs the restaurant: orders, bookings and menu. FR-31 – FR-38.</td></tr>
+  <tr><td>UI elements</td><td><b>Tracking:</b> order id, status pill, large status text with hint, four-step progress indicator, “Time since order” mm:ss counter, item list and total. <b>My Orders:</b> order cards. <b>Dashboard:</b> segmented tabs Orders (n) / Bookings (n) / Menu. Order cards with “Mark Preparing / Ready / Served” and Cancel buttons; booking cards with Accept / Decline; an Add-item form (name, price, description, category chips) and menu rows with “Edit price” and an availability <code>Switch</code>.</td></tr>
+  <tr><td>Navigation</td><td><b>Tracking entry:</b> after Place order, or by tapping an order in My Orders; back returns to My Orders. <b>Dashboard entry:</b> the manager's default tab after login (tab rendered only when <code>user.role === 'manager'</code>).</td></tr>
+  <tr><td>Local data</td><td>Orders (<code>OrdersContext</code>), reservations (<code>ReservationsContext</code>) and menu (<code>MenuContext</code>), each persisted in AsyncStorage via <code>usePersistedReducer</code>.</td></tr>
+  <tr><td>Hooks &amp; why</td><td><code>useEffect</code> + <code>setInterval</code>: one interval updates the elapsed seconds every 1 s. Another advances the status one legal step at 10, 20 and 30 s, and stops when <code>manualOverride</code> is set or the order is finished. Both return <code>clearInterval</code> cleanups. <code>useReducer</code> (<code>ordersReducer</code>, <code>reservationsReducer</code>, <code>menuReducer</code>) for shared state; <code>usePersistedReducer</code> uses <code>useEffect</code> to load on mount and save on change, and exposes <code>isHydrated</code> for the startup loading screen. <code>useForm</code> for the Add-item form, <code>useMemo</code> for counts and sorted lists, and <code>useState</code> for the active dashboard tab and inline price editing.</td></tr>
+</table>
+</div>
+
+<div class="screen">
+<h2>7.9 What changed in the screens for A2 <span class="new">new</span></h2>
+<table>
+  <tr><th style="width:24%">Screen / file</th><th>Change</th><th style="width:26%">Endpoints used</th></tr>
+  <tr><td><code>src/api/client.js</code></td><td>New. Holds <code>BASE_URL</code> (one place only) and a <code>request()</code> helper that adds the JSON header and Bearer token, times out after 10 s, and throws the server's message on failure.</td><td>all</td></tr>
+  <tr><td><code>src/hooks/useApi.js</code></td><td>New custom hook returning <code>data, loading, error, refetch</code>. Used by Menu, My Orders, Order Summary (tables), Manager Dashboard and <code>useReservation</code>.</td><td>—</td></tr>
+  <tr><td>LoginScreen + AuthContext</td><td>Calls the API instead of the mock users file; saves token + user in context and AsyncStorage; restores them at start-up.</td><td>POST /api/auth/login, /register; GET /api/auth/me</td></tr>
+  <tr><td>MenuScreen</td><td>The fake 1.5 s Promise is replaced by <code>useApi(menuApi.list)</code>; loading, error + Retry and pull to refresh kept; reloads when the tab regains focus.</td><td>GET /api/menu</td></tr>
+  <tr><td>CartScreen</td><td>Promo codes are checked by the server.</td><td>POST /api/promo/validate</td></tr>
+  <tr><td>OrderSummaryScreen</td><td>Tables come from the server; Place order sends ids and quantities only.</td><td>GET /api/tables; POST /api/orders</td></tr>
+  <tr><td>OrderTrackingScreen</td><td>A1 fake timer removed; <code>setInterval</code> polls every 10 s and is cleared in the cleanup.</td><td>GET /api/orders/my</td></tr>
+  <tr><td>ReservationScreen / useReservation</td><td>Slot availability, booking, My Reservations and cancel go through the server; A1 validation kept for quick feedback; 409 shown if the table was just taken.</td><td>GET /availability, POST, GET /my, PATCH /:id/cancel</td></tr>
+  <tr><td>ManagerDashboardScreen</td><td>All three tabs load from the server; every change calls a protected endpoint and then reloads; Orders tab refreshes every 10 s.</td><td>GET/PATCH orders, GET/PATCH reservations, GET/POST/PUT menu</td></tr>
+  <tr><td>Removed</td><td><code>src/data/menu.js</code>, <code>users.js</code>, <code>reservations.js</code>, <code>promoCodes.js</code>; <code>MenuContext</code>, <code>OrdersContext</code>, <code>ReservationsContext</code>, their reducers and <code>usePersistedReducer</code> (the AsyncStorage code that saved menu changes).</td><td>—</td></tr>
+</table>
+</div>
+
+<!-- ================= 8 ================= -->
+<h1>8. API Endpoints <span class="new">new</span></h1>
+<p>Base URL: <code>http://&lt;laptop-IP&gt;:5000</code>. All bodies and responses are JSON. <b>Access</b>: Public = no token; Customer / Manager / Logged-in = header <code>Authorization: Bearer &lt;token&gt;</code> from login. Errors always return <code>{ "message": "..." }</code>. Every endpoint is tested in <code>A2/restaurant-api.postman_collection.json</code> (49 requests, 63 checks, all passing).</p>
+<table>
+  <tr><th style="width:8%">Method</th><th style="width:25%">Endpoint</th><th style="width:11%">Access</th><th style="width:26%">Request Body</th><th>Response</th></tr>
+  <tr><td class="m">POST</td><td><code>/api/auth/login</code></td><td>Public</td><td>email, password</td><td>200 token and user {id, name, email, role} · 400 missing fields · 401 wrong email/password</td></tr>
+  <tr><td class="m">GET</td><td><code>/api/menu</code></td><td>Public</td><td>None (optional query <code>?category=Mains&amp;search=biryani</code>)</td><td>200 list of menu items · 400 unknown category</td></tr>
+  <tr><td class="m">POST</td><td><code>/api/auth/register</code></td><td>Public</td><td>name, email, password, role (customer | manager)</td><td>201 token and user · 400 invalid data · 409 email already registered</td></tr>
+  <tr><td class="m">GET</td><td><code>/api/auth/me</code></td><td>Logged-in</td><td>None</td><td>200 current user · 401 missing/expired token</td></tr>
+  <tr><td class="m">GET</td><td><code>/api/menu/:id</code></td><td>Public</td><td>None</td><td>200 one menu item · 400 invalid id · 404 not found</td></tr>
+  <tr><td class="m">POST</td><td><code>/api/menu</code></td><td>Manager</td><td>name, price, category, description?, isSpecial?, isAvailable?, image?</td><td>201 created item · 400 missing name / negative price / bad category · 401 · 403</td></tr>
+  <tr><td class="m">PUT</td><td><code>/api/menu/:id</code></td><td>Manager</td><td>any of the fields above, e.g. { price } or { isAvailable }</td><td>200 updated item · 400 · 401 · 403 · 404</td></tr>
+  <tr><td class="m">DELETE</td><td><code>/api/menu/:id</code></td><td>Manager</td><td>None</td><td>200 { message, id } · 400 invalid id · 401 · 403 · 404</td></tr>
+  <tr><td class="m">GET</td><td><code>/api/tables</code></td><td>Public</td><td>None</td><td>200 list of tables {tableNumber, seats, area}</td></tr>
+  <tr><td class="m">POST</td><td><code>/api/promo/validate</code></td><td>Public</td><td>code</td><td>200 { code, discountPercent } · 400 invalid code</td></tr>
+  <tr><td class="m">POST</td><td><code>/api/orders</code></td><td>Customer</td><td>items [{menuItem, quantity, note}], type, tableNumber (Dine-in) or pickupTime (Takeaway), promoCode?</td><td>201 order with server-calculated totals, status Pending · 400 empty / unavailable item / bad promo · 401 · 403 · 404 unknown item</td></tr>
+  <tr><td class="m">GET</td><td><code>/api/orders/my</code></td><td>Logged-in</td><td>None</td><td>200 the user's own orders, newest first</td></tr>
+  <tr><td class="m">GET</td><td><code>/api/orders</code></td><td>Manager</td><td>None (optional <code>?status=Pending</code>)</td><td>200 all orders with customer name/email · 401 · 403</td></tr>
+  <tr><td class="m">PATCH</td><td><code>/api/orders/:id/status</code></td><td>Manager</td><td>status</td><td>200 updated order · 400 illegal change (e.g. Pending → Ready) · 403 · 404</td></tr>
+  <tr><td class="m">GET</td><td><code>/api/reservations/availability</code></td><td>Public</td><td>None (query <code>?date=YYYY-MM-DD&amp;partySize=4</code>)</td><td>200 { slots: [{timeSlot, available, reason, table}] } · 400 bad date / party size</td></tr>
+  <tr><td class="m">POST</td><td><code>/api/reservations</code></td><td>Customer</td><td>date, timeSlot, partySize, phone, name?, table? (Table id)</td><td>201 reservation (Pending) · 400 validation · 404 table · 409 table already booked</td></tr>
+  <tr><td class="m">GET</td><td><code>/api/reservations/my</code></td><td>Logged-in</td><td>None</td><td>200 the user's reservations with table details</td></tr>
+  <tr><td class="m">GET</td><td><code>/api/reservations</code></td><td>Manager</td><td>None (optional <code>?status=&amp;date=</code>)</td><td>200 all reservations with table and customer</td></tr>
+  <tr><td class="m">PATCH</td><td><code>/api/reservations/:id</code></td><td>Manager</td><td>status (Accepted | Declined)</td><td>200 updated reservation · 400 not Pending / bad status · 404</td></tr>
+  <tr><td class="m">PATCH</td><td><code>/api/reservations/:id/cancel</code></td><td>Customer (owner)</td><td>None</td><td>200 cancelled reservation · 400 already finished · 403 not yours · 404</td></tr>
+  <tr><td class="m">GET</td><td><code>/api/health</code></td><td>Public</td><td>None</td><td>200 { status: "ok", time }</td></tr>
+  <tr><td class="m">*</td><td>any other URL</td><td>Public</td><td>—</td><td>404 { message: "Route not found" }</td></tr>
+</table>
+
+<h1>Appendix A. Hooks used per screen</h1>
+<table>
+  <tr><th>Screen / module</th><th>useState</th><th>useEffect</th><th>useRef</th><th>useContext</th><th>useReducer</th><th>useMemo</th><th>useCallback</th><th>Custom hooks</th></tr>
+  <tr><td>LoginScreen</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td></td><td></td><td>✓</td><td>useForm</td></tr>
+  <tr><td>MenuScreen</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td></td><td>✓</td><td>✓</td><td>useDebounce, <b>useApi</b></td></tr>
+  <tr><td>ProfileScreen</td><td></td><td></td><td></td><td>✓</td><td></td><td></td><td></td><td>useAuth, useTheme</td></tr>
+  <tr><td>CartScreen</td><td>✓</td><td></td><td></td><td>✓</td><td>✓ (provider)</td><td></td><td>✓</td><td>useCart</td></tr>
+  <tr><td>OrderSummaryScreen</td><td>✓</td><td></td><td></td><td>✓</td><td></td><td>✓</td><td></td><td>useCart, <b>useApi</b></td></tr>
+  <tr><td>ReservationScreen</td><td>✓</td><td>✓ (in hook)</td><td></td><td>✓</td><td></td><td>✓ (in hook)</td><td>✓ (in hook)</td><td>useReservation → <b>useApi</b></td></tr>
+  <tr><td>OrderTrackingScreen</td><td>✓</td><td>✓ (polling)</td><td></td><td>✓</td><td></td><td></td><td>✓</td><td>useAuth</td></tr>
+  <tr><td>MyOrdersScreen</td><td>✓</td><td></td><td>✓</td><td>✓</td><td></td><td></td><td>✓</td><td><b>useApi</b></td></tr>
+  <tr><td>ManagerDashboardScreen</td><td>✓</td><td>✓</td><td></td><td>✓</td><td></td><td>✓</td><td>✓</td><td>useForm, <b>useApi</b></td></tr>
+  <tr><td>MenuItemCard</td><td colspan="8">React.memo + useContext (theme). Receives stable useCallback handlers.</td></tr>
+  <tr><td>Context providers</td><td>✓</td><td>✓</td><td></td><td></td><td>✓ (Cart)</td><td>✓</td><td>✓</td><td>— (Auth restores from AsyncStorage)</td></tr>
+</table>
+<p class="small">End of SRS v2.0.</p>
+</body>
+</html>

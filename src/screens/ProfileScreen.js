@@ -10,7 +10,8 @@ import { resetRoot } from '../navigation/navigationRef';
 import { getInitials } from '../utils/format';
 import { confirmAction } from '../utils/confirm';
 
-// Question 6: reads the user from AuthContext and the theme from ThemeContext.
+// A1 Q6: reads the user from AuthContext and the theme from ThemeContext.
+// A2: logout also removes the saved token from AsyncStorage.
 export default function ProfileScreen() {
   const { colors, isDark, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
@@ -25,9 +26,9 @@ export default function ProfileScreen() {
       confirmText: 'Log out',
       cancelText: 'Stay',
       destructive: true,
-      onConfirm: () => {
+      onConfirm: async () => {
         cartDispatch({ type: CART_ACTIONS.CLEAR_CART });
-        logout();
+        await logout(); // clears the token from AuthContext AND AsyncStorage
         resetRoot('Login'); // reset the whole navigation stack to Login
       },
     });
@@ -36,10 +37,10 @@ export default function ProfileScreen() {
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
       <Card style={styles.userCard}>
         <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-          <Text style={[styles.avatarText, { color: colors.onPrimary }]}>{getInitials(user.fullName)}</Text>
+          <Text style={[styles.avatarText, { color: colors.onPrimary }]}>{getInitials(user.name)}</Text>
         </View>
         <View style={styles.flex}>
-          <Text style={[styles.name, { color: colors.text }]}>{user.fullName}</Text>
+          <Text style={[styles.name, { color: colors.text }]}>{user.name}</Text>
           <Text style={[styles.email, { color: colors.muted }]}>{user.email}</Text>
           <View style={[styles.rolePill, { backgroundColor: colors.successSoft }]}>
             <Text style={[styles.roleText, { color: colors.success }]}>{user.role === 'manager' ? 'Manager' : 'Customer'}</Text>

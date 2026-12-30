@@ -1,131 +1,207 @@
-# Restaurant App MVP — "Saffron Table"
+# Restaurant App — "Saffron Table"
 
-A frontend-only React Native (Expo) prototype for **Assignment 1, Fall 2026**. Customers browse the menu, book tables, order ahead and track their order. Managers handle orders, reservations and the menu.
-No backend, no external API, no state-management library. All data is mock data held in React state and saved on the device with AsyncStorage.
+React Native (Expo) app with a **Node.js + Express** server and a **MongoDB** database.
+Customers browse the menu, book tables, order ahead and track their order. Managers handle orders, bookings and the menu, and **every phone now sees the same data**.
+
+- **Assignment 1:** the frontend with mock data.
+- **Assignment 2 (this version):** adds the `server/` folder and connects the app to it.
 
 Theme colours: **sky blue, white and light green** (light and dark mode).
 
-| | |
+| Deliverable | Where |
 |---|---|
-| SRS | [`A1/SRS.pdf`](A1/SRS.pdf) |
-| UML | [`A1/UML/`](A1/UML) (use case, class, sequence, state machine, component) |
-| Demo video | **[add your screen-recording link here, max 3 minutes]** |
+| A1 SRS + UML | [`A1/SRS.pdf`](A1/SRS.pdf), [`A1/UML/`](A1/UML) |
+| **A2 SRS v2** | [`A2/SRS_v2.pdf`](A2/SRS_v2.pdf) |
+| **A2 diagrams** | [`A2/diagrams/`](A2/diagrams): sequence with server, deployment, order states |
+| **Postman collection** | [`A2/restaurant-api.postman_collection.json`](A2/restaurant-api.postman_collection.json) (49 requests, 63 checks; last run: [`A2/newman-test-run.txt`](A2/newman-test-run.txt)) |
+| Backend | [`server/`](server) |
+| A1 demo video | **[add link]** |
+| **A2 two-device video (≤ 4 min)** | **[add link]** |
 
 ---
 
-## 1. Installation and running
+## 1. Run the server (backend)
 
-**Requirements**
-- Node.js **20 LTS or 22 LTS** (tested with Node 22.22) and npm 10+
-- The **Expo Go** app on your phone (Android / iOS), or an Android emulator / iOS simulator
-- Expo SDK **57** (installed by `npm install`)
+**You need:** Node.js 20 or 22 LTS, and a MongoDB database. Use either a free **MongoDB Atlas** cluster or **MongoDB Community Server + Compass** on your laptop.
 
 ```bash
-git clone https://github.com/<your-username>/restaurant-app-mvp.git
-cd restaurant-app-mvp
+cd server
 npm install
-npx expo start
+cp .env.example .env        # Windows: copy .env.example .env
 ```
 
-Then:
-- **Phone (Expo Go):** scan the QR code in the terminal (Android: Expo Go app; iOS: Camera app). Phone and computer must be on the same Wi-Fi.
-- **Android emulator:** start an emulator in Android Studio, then press `a` in the Expo terminal (or run `npm run android`).
-- **iOS simulator (macOS):** press `i` (or run `npm run ios`).
-- **Web (quick demo):** press `w` (or run `npm run web`).
+Fill in `server/.env`. **Never commit this file.** It is already in `.gitignore`.
 
-**Tests:** `npm test` runs the Jest tests for `cartReducer` (12 cases).
+```env
+PORT=5000
+MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/restaurant_app   # or mongodb://127.0.0.1:27017/restaurant_app
+JWT_SECRET=<any long random string>
+JWT_EXPIRES_IN=1d
+```
 
-To reset saved data, clear the Expo Go app's storage, or reinstall it.
+On Atlas, also add your current IP under **Network Access**.
 
-## 2. Mock login credentials
+```bash
+npm run seed   # empties the collections and loads the A1 data (3 users, 16 dishes, 6 tables, sample bookings + 1 order)
+npm run dev    # starts the server with nodemon (or: npm start)
+```
+
+The terminal prints the address to use on your phone:
+
+```
+MongoDB connected (…/restaurant_app)
+Server running on http://localhost:5000
+  Phone / Expo Go: http://192.168.1.15:5000
+  Android emulator: http://10.0.2.2:5000
+```
+
+Check it at `http://localhost:5000/api/health` (Postman) and at `http://<laptop-IP>:5000/api/health` in your phone's browser.
+
+## 2. Run the app
+
+1. **Set `BASE_URL`** in [`src/api/client.js`](src/api/client.js). This is the only place it is set.
+   - **Phone with Expo Go:** your laptop's IP, e.g. `http://192.168.1.15:5000`. Both devices must be on the same Wi-Fi.
+   - **Android emulator:** `http://10.0.2.2:5000`
+   - **iOS simulator / web:** `http://localhost:5000`
+
+   Instead of editing the file, you can put `EXPO_PUBLIC_API_URL=http://192.168.1.15:5000` in a `.env` file in the project root.
+2. From the project root:
+   ```bash
+   npm install
+   npx expo start      # scan the QR code with Expo Go, or press a (Android emulator) / i (iOS) / w (web)
+   ```
+3. Tests: `npm test` runs the 12 cart-reducer Jest tests.
+
+## 3. Seeded logins
 
 | Role | Email | Password |
 |---|---|---|
 | Customer | `customer@demo.pk` | `customer1` |
 | Manager | `manager@demo.pk` | `manager1` |
+| Customer (owns the demo bookings) | `hamza@demo.pk` | `customer2` |
 
-Promo codes: `WELCOME10` (10% off), `FEAST20` (20% off).
-The login screen also has **Customer / Manager** buttons that fill these in for you.
+Promo codes: `WELCOME10` (10%), `FEAST20` (20%). Passwords are stored as **bcrypt hashes**. The seed script uses `User.create`, so the `pre('save')` hook hashes them.
 
-## 3. Folder structure
+## 4. API endpoints
+
+Access: **Public** needs no token. The others need the header `Authorization: Bearer <token>`.
+
+| Method | Endpoint | Access | Request body | Response |
+|---|---|---|---|---|
+| POST | `/api/auth/login` | Public | email, password | 200 token + user · 401 |
+| GET | `/api/menu` | Public | none (`?category=Mains&search=biryani`) | 200 list of menu items |
+| POST | `/api/auth/register` | Public | name, email, password, role | 201 token + user · 400 · 409 email taken |
+| GET | `/api/auth/me` | Logged-in | none | 200 user · 401 |
+| GET | `/api/menu/:id` | Public | none | 200 item · 400 bad id · 404 |
+| POST | `/api/menu` | Manager | name, price, category, description?, isSpecial?, isAvailable? | 201 · 400 · 401 · 403 |
+| PUT | `/api/menu/:id` | Manager | any menu fields, e.g. `{ "price": 1200 }` | 200 · 400 · 401 · 403 · 404 |
+| DELETE | `/api/menu/:id` | Manager | none | 200 · 400 · 401 · 403 · 404 |
+| GET | `/api/tables` | Public | none | 200 tables |
+| POST | `/api/promo/validate` | Public | code | 200 {code, discountPercent} · 400 |
+| POST | `/api/orders` | Customer | items [{menuItem, quantity, note}], type, tableNumber / pickupTime, promoCode? | 201 order (server-calculated total) · 400 unavailable item |
+| GET | `/api/orders/my` | Logged-in | none | 200 own orders |
+| GET | `/api/orders` | Manager | none (`?status=`) | 200 all orders · 403 |
+| PATCH | `/api/orders/:id/status` | Manager | status | 200 · 400 illegal change · 404 |
+| GET | `/api/reservations/availability` | Public | none (`?date=YYYY-MM-DD&partySize=4`) | 200 slots with free table |
+| POST | `/api/reservations` | Customer | date, timeSlot, partySize, phone, name?, table? | 201 · 400 · 409 already booked |
+| GET | `/api/reservations/my` | Logged-in | none | 200 own bookings |
+| GET | `/api/reservations` | Manager | none (`?status=&date=`) | 200 all bookings |
+| PATCH | `/api/reservations/:id` | Manager | status: Accepted / Declined | 200 · 400 · 404 |
+| PATCH | `/api/reservations/:id/cancel` | Customer (owner) | none | 200 · 400 · 403 |
+| GET | `/api/health` | Public | none | 200 {status: "ok", time} |
+| any | unknown URL | — | — | 404 "Route not found" |
+
+**Business rules on the server:**
+- Order totals use database prices; any total sent by the app is ignored.
+- Unavailable items are rejected.
+- Order status only moves forward (Pending → Preparing → Ready → Served), and an order can be cancelled only while it is Pending.
+- A double-booked table returns 409.
+
+**Postman:** import `A2/restaurant-api.postman_collection.json`, run `npm run seed`, then run the folders in order. The login requests save `customerToken` and `managerToken` for the later requests. Command line: `npx newman run A2/restaurant-api.postman_collection.json`.
+
+## 5. Folder structure
 
 ```
 restaurant-app-mvp/
-├── App.js                      # wraps the app in all providers
-├── A1/
-│   ├── SRS.pdf
-│   ├── UML/                    # 5 diagrams (PNG) + sources in UML/src
-│   └── srs-source/             # HTML source of the SRS
-├── __tests__/cartReducer.test.js
-├── assets/menu/                # local food-category images (offline)
-├── screenshots/
+├── App.js
+├── A1/                         SRS.pdf, UML/
+├── A2/                         SRS_v2.pdf, diagrams/, restaurant-api.postman_collection.json, screenshots/
+├── server/                     ← A2 backend (its own package.json)
+│   ├── server.js               express app: cors, json, routes, 404, error handler
+│   ├── seed.js                 npm run seed
+│   ├── .env.example            committed (no real values) — .env is git-ignored
+│   ├── config/                 db.js (mongoose.connect), constants.js (rules, rates, promo codes)
+│   ├── models/                 User, MenuItem, Table, Reservation, Order
+│   ├── controllers/            auth, menu, order, reservation, table/promo
+│   ├── routes/                 authRoutes, menuRoutes, orderRoutes, reservationRoutes, tableRoutes
+│   ├── middleware/             auth.js (protect, managerOnly, customerOnly), validateObjectId, errorHandler
+│   ├── utils/                  handleError (400/409/500 mapping), date helpers
+│   └── data/seedData.js        the A1 mock data, used only by seed.js
 └── src/
-    ├── components/             # MenuItemCard (React.memo), CartItemRow, PrimaryButton, FormField, Chip, …
-    ├── screens/                # Login, Menu, Cart, OrderSummary, OrderTracking, MyOrders, Reservation, Profile, ManagerDashboard
-    ├── context/                # AuthContext, ThemeContext, CartContext, OrdersContext, MenuContext, ReservationsContext
-    ├── reducers/               # cartReducer, ordersReducer, menuReducer, reservationsReducer
-    ├── hooks/                  # useForm, useDebounce, useReservation, usePersistedReducer
-    ├── data/                   # users, categories, menu, tables, reservations, promoCodes
-    ├── navigation/             # AppNavigator (root stack + bottom tabs + nested stacks), navigationRef
-    ├── theme/colors.js         # light + dark palettes
-    ├── constants/              # pricing rates, order statuses + allowed transitions
-    └── utils/                  # formatting, validation, dates, pricing, confirm dialogs
+    ├── api/                    ← A2: client.js (BASE_URL + request helper), services.js (endpoint functions)
+    ├── hooks/                  useApi (A2), useForm, useDebounce, useReservation
+    ├── context/                AuthContext (token + AsyncStorage), CartContext, ThemeContext
+    ├── reducers/               cartReducer
+    ├── screens/  components/  navigation/  theme/  constants/  utils/
+    └── data/                   categories.js (images), tables.js (time slots, roles)
 ```
 
-## 4. Hooks used on each screen
+**Removed in A2:**
+- The mock files `src/data/menu.js`, `users.js`, `reservations.js` and `promoCodes.js`.
+- `MenuContext`, `OrdersContext`, `ReservationsContext`, their reducers, and `usePersistedReducer`, which held the AsyncStorage code that saved menu, orders and bookings. The server keeps this data now.
 
-| Screen / module | useState | useEffect | useRef | useContext | useReducer | useMemo | useCallback | Custom hooks |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| LoginScreen (Q3, Q6, Q9) | ✓ | ✓ | ✓ | ✓ | | | ✓ | `useForm`, `useAuth` |
-| MenuScreen (Q4, Q5, Q8) | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | `useDebounce`, `useMenu`, `useCart` |
-| ProfileScreen (Q6) | | | | ✓ | | | | `useAuth`, `useTheme` |
-| CartScreen (Q7) | ✓ | | | ✓ | ✓ (CartProvider) | | ✓ | `useCart` |
-| OrderSummaryScreen (Q8, Q10) | ✓ | | | ✓ | | ✓ | | `useCart`, `useOrders` |
-| ReservationScreen (Q9) | ✓ | | | ✓ | ✓ (provider) | ✓ (in hook) | ✓ (in hook) | `useReservation` |
-| OrderTrackingScreen (Q10) | ✓ | ✓ | | ✓ | ✓ (OrdersProvider) | | | `useOrders` |
-| MyOrdersScreen (Q10) | | | | ✓ | | ✓ | | `useOrders`, `useAuth` |
-| ManagerDashboardScreen (Q10) | ✓ | | | ✓ | ✓ (providers) | ✓ | ✓ | `useForm` |
-| MenuItemCard (Q8) | | | | ✓ | | | | wrapped in `React.memo` |
-| Context providers | ✓ | ✓ | | | ✓ | ✓ | ✓ | `usePersistedReducer` |
+## 6. What changed in the app (A2)
 
-## 5. Screenshots
+| Screen | Now uses | Notes |
+|---|---|---|
+| Login / Signup | `POST /api/auth/login`, `/register` | Token + user saved in AuthContext **and** AsyncStorage, so you stay logged in. Logout clears both. A 401 logs you out. |
+| Menu | `useApi` → `GET /api/menu` | Loading, error + Retry and pull to refresh still work. Reloads when you return to the tab. |
+| Cart | `POST /api/promo/validate` | |
+| Order Summary | `useApi` → `GET /api/tables`, `POST /api/orders` | Server's message shown if an item became unavailable. |
+| Order Tracking | `GET /api/orders/my` every **10 s** (`useEffect` + `setInterval`, cleared in cleanup) | The A1 fake timer is gone. |
+| My Orders | `useApi` → `GET /api/orders/my` | |
+| Reservation | `useReservation` → availability, create, my, cancel | A1 validation kept for quick feedback. Server returns 409 for a taken table. |
+| Manager Dashboard | `useApi` for orders, bookings, menu | Every change calls a protected endpoint, then reloads. The Orders tab refreshes every 10 s. |
 
-Taken from the web build. Replace them with screenshots from your phone if your instructor wants device screenshots.
+`useApi` is used in Menu, My Orders, Order Summary, Manager Dashboard and `useReservation`.
 
-| Q3 validation errors | Q3 successful login | Q5 render counter | Q9 disabled slot |
+## 7. Screenshots (A2 two-device test)
+
+These come from a two-browser run of the web build against the real server. The left column is the manager, the right is the customer. **Retake them on your phone and emulator for submission**, together with the Postman screenshots (Q2, Q4, Q5) and the Compass screenshot of `menuitems` (Q3).
+
+| Manager changes price | Customer sees new price | Manager marks Ready | Customer sees Ready (polling) |
 |---|---|---|---|
-| ![](screenshots/q3-validation-errors.png) | ![](screenshots/q3-login-success-menu.png) | ![](screenshots/q5-render-counter-search.png) | ![](screenshots/q9-disabled-time-slot.png) |
+| ![](A2/screenshots/03_manager_price_changed.png) | ![](A2/screenshots/04_customer_sees_new_price.png) | ![](A2/screenshots/06_manager_marked_ready.png) | ![](A2/screenshots/07_customer_sees_ready.png) |
 
-| Q6 dark profile | Q7 cart + promo | Q8 order summary | Q10 tracking |
+| Customer menu from API | Manager accepts booking | Customer sees Accepted | Disabled slot (server availability) |
 |---|---|---|---|
-| ![](screenshots/q6-profile-dark.png) | ![](screenshots/q7-cart-promo.png) | ![](screenshots/q8-order-summary.png) | ![](screenshots/q10-order-tracking.png) |
+| ![](A2/screenshots/01_customer_menu_from_api.png) | ![](A2/screenshots/09_manager_accepted.png) | ![](A2/screenshots/11_customer_booking_accepted.png) | ![](A2/screenshots/08_reserve_disabled_slot.png) |
 
-**Q8 console screenshots (take these yourself):** open the menu, open the Metro terminal or browser console, and tap one heart. With the optimisation, only one `[render] MenuItemCard: <name>` line is printed. For the "before" screenshot, temporarily export `MenuItemCard` without `memo(...)` in `src/components/MenuItemCard.js`. Every visible card then logs.
+A1 screenshots are in [`screenshots/`](screenshots).
 
-## 6. Demo video
+## 8. Common errors
 
-Screen recording (max 3 minutes) of the full flow: **[paste link here]**
-
-Flow tested:
-1. Sign up as a customer.
-2. Browse and search.
-3. Add items and apply a promo code.
-4. Reserve a table.
-5. Place an order and watch it progress.
-6. Log out and log in as the manager, then update the same order.
+| Error | What to check |
+|---|---|
+| Network request failed | Use the laptop's IP instead of `localhost`. Both devices must be on the same Wi-Fi, and the server must be running. Allow port 5000 in the firewall. |
+| MongoServerSelectionError | On Atlas, add your current IP in Network Access, and check the user and password in `MONGO_URI`. |
+| `req.body` is undefined | `app.use(express.json())` must come before the routes (it does in `server.js`). |
+| CORS error | `app.use(cors())` is in `server.js`. |
+| 401 on every request | The header must be `Authorization: Bearer <token>`, with one space after Bearer. |
+| Worked yesterday, not today | Your laptop's IP changed. Update `BASE_URL`. |
 
 ---
 
-## 7. Written answers
+## 9. Written answers (A1)
 
-### Q4 — What happens if the filtering effect's dependency array is empty?
+### A1 Q4 — What happens if the filtering effect's dependency array is empty?
 With `[]`, the filtering effect runs only once, right after the first render. At that moment `menuItems` is still the empty array (the 1.5-second "fetch" hasn't finished), so `filteredItems` is set to `[]` and never updated again. The menu would stay blank even after the data loads. Tapping a category chip would change `selectedCategory`, but the effect wouldn't re-run, so the list wouldn't change either. The dependency array tells React *when* to re-synchronise. Listing `selectedCategory` and `menuItems` makes the effect run after every change to either value, so the filtered list always matches the current data and chosen category. ESLint's `react-hooks/exhaustive-deps` rule warns about exactly this bug.
 
-### Q6 — Why context instead of prop drilling?
+### A1 Q6 — Why context instead of prop drilling?
 The logged-in user and the theme are needed by almost every screen, and those screens sit several levels deep inside nested stacks and tabs. Prop drilling would force every navigator and intermediate component to accept and forward `user` and `colors` props it never uses. Context lets any screen read them directly with `useAuth()` or `useTheme()`, and switching the theme updates the whole app at once. The custom hooks also throw a clear error if a screen is rendered outside its provider.
 **Drawback:** every component that consumes a context re-renders whenever the context value changes. Toggling dark mode re-renders all themed components, even memoised ones. That's why the context value is wrapped in `useMemo` and the data is split into several small contexts instead of one big one.
 
-### Q7 — Cart reducer test cases
+### A1 Q7 — Cart reducer test cases
 
 | # | Action | Initial state | Expected state |
 |---|---|---|---|
@@ -136,8 +212,8 @@ The logged-in user and the theme are needed by almost every screen, and those sc
 | 5 | `DECREMENT` Chai | `[Chai ×1, Biryani ×2]` | `[Biryani ×2]` (Chai removed at 0) |
 | 6 | `REMOVE_ITEM` Chai | `[Chai ×5]` | `[]` |
 | 7 | `UPDATE_NOTE` Biryani "no onions" | `[Biryani note: ""]` | `[Biryani note: "no onions"]` |
-| 8 | `APPLY_PROMO` "feast20" | `promoCode: null, 0%` | `promoCode: "FEAST20", 20%` |
-| 9 | `APPLY_PROMO` "FREEFOOD" | `promoCode: null` | unchanged (invalid code rejected) |
+| 8 | `APPLY_PROMO` {code: "feast20", 20%} (validated by server) | `promoCode: null, 0%` | `promoCode: "FEAST20", 20%` |
+| 9 | `APPLY_PROMO` with no / invalid discount | `promoCode: null` | unchanged (rejected) |
 | 10 | `REMOVE_PROMO` | `WELCOME10, 10%` | `promoCode: null, 0%` |
 | 11 | `CLEAR_CART` | 2 items + WELCOME10 | `initialCartState` |
 | 12 | `INCREMENT` / `UPDATE_NOTE` | any state | the previous state object is never mutated |
@@ -146,20 +222,20 @@ All 12 cases are automated in `__tests__/cartReducer.test.js` (bonus): run `npm 
 
 **useReducer vs useState for the cart:** the cart has several related pieces of state (items, quantities, notes, promo code, discount) and eight different ways to change them. With `useState`, that logic would be spread across many setter calls in different screens and would be easy to get out of sync. `useReducer` keeps every transition in one pure function that is easy to read and unit-test, and screens just `dispatch` a named action. `useState` would have been enough for a simple list of item ids with no quantities, notes or promo codes, or for a single screen that owns all the logic.
 
-### Q8 — When NOT to use useMemo and useCallback
+### A1 Q8 — When NOT to use useMemo and useCallback
 Don't use them by default. Each call costs memory and a dependency comparison on every render, and makes code harder to read. Skip `useMemo` for cheap calculations (adding two numbers, filtering a 10-item array) and for values that change on nearly every render anyway. Skip `useCallback` when the function is passed only to native elements such as `<Pressable>` or `<TextInput>`, or to children that are not wrapped in `React.memo`. A stable reference gains nothing there. Both are also pointless if the dependency list changes every render. Use them when you have measured a real problem: an expensive derived list (like the menu filter + search + sort), or a handler passed to a memoised child in a long `FlatList` (like `MenuItemCard`). Optimise after profiling, not before.
 
 ---
 
-## 8. Suggested commit plan (one or more commits per question)
+## 10. Suggested commit plan
 
-1. `Q1: add SRS` → `A1/SRS.pdf`
-2. `Q2: add UML diagrams` → `A1/UML/*`
-3. `Q3: login and signup screen with useState validation` → `LoginScreen.js`, `src/data/users.js`
-4. `Q4: menu screen with useEffect loading, filter, refresh` → `MenuScreen.js`, `src/data/menu.js`
-5. `Q5: search, debounce, back-to-top, render counter with useRef`
-6. `Q6: AuthContext, ThemeContext, profile and dark mode`
-7. `Q7: cartReducer, CartContext, cart screen, tests`
-8. `Q8: order summary with useMemo, memoised MenuItemCard, sort`
-9. `Q9: useForm, useDebounce, useReservation, reservation screen`
-10. `Q10: orders context, tracking timers, manager dashboard, AsyncStorage`
+**A1:** Q1 SRS → Q2 UML → Q3 login → Q4 menu → Q5 search/refs → Q6 context → Q7 cart reducer → Q8 memo → Q9 custom hooks → Q10 tracking + dashboard.
+
+**A2:**
+1. `A2 Q1: SRS_v2, API design, sequence + deployment diagrams`
+2. `A2 Q2: express server with health route, 404 and error handler, .env.example`
+3. `A2 Q3: mongoose models, db connection and seed script`
+4. `A2 Q4: menu routes and controller with validation + Postman collection`
+5. `A2 Q5: register/login with bcrypt + JWT, protect and managerOnly middleware`
+6. `A2 Q6: api client, useApi hook, login/menu/dashboard use the server, remove mock files`
+7. `A2 Q7: orders and reservations APIs, server-side rules, polling on tracking screen`

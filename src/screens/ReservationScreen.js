@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../context/ThemeContext';
 import useReservation, { MAX_PARTY, MIN_PARTY } from '../hooks/useReservation';
@@ -14,7 +14,7 @@ import { formatDateLabel } from '../utils/date';
 import { radius } from '../theme/colors';
 import { confirmAction } from '../utils/confirm';
 
-// Question 9: UI only. All business logic lives in useReservation.
+// A1 Q9: UI only. All business logic lives in useReservation (which now talks to the server).
 export default function ReservationScreen() {
   const { colors } = useTheme();
   const r = useReservation();
@@ -26,8 +26,15 @@ export default function ReservationScreen() {
     if (r.validate()) setConfirmVisible(true);
   };
 
-  const confirmBooking = () => {
-    const saved = r.createReservation();
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await r.refresh();
+    setRefreshing(false);
+  };
+
+  const confirmBooking = async () => {
+    const saved = await r.createReservation();
     setConfirmVisible(false);
     if (saved) setSuccessMessage(`Request sent for ${formatDateLabel(saved.date)} at ${saved.timeSlot}. The manager will confirm it.`);
   };
@@ -47,7 +54,12 @@ export default function ReservationScreen() {
 
   return (
     <>
-      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+      >
         {sectionTitle('DATE')}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
           {r.dates.map((iso) => (
@@ -73,7 +85,11 @@ export default function ReservationScreen() {
           />
         </View>
 
-        {sectionTitle('TIME')}
+        <View style={styles.rowBetween}>
+          {sectionTitle('TIME')}
+          {r.slotsLoading ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+        </View>
+        {r.slotsError ? <Text style={[styles.error, { color: colors.danger }]}>{r.slotsError}</Text> : null}
         <View style={styles.slotGrid}>
           {r.slots.map(({ slot, disabled }) => (
             <Chip
@@ -94,7 +110,7 @@ export default function ReservationScreen() {
         {r.selectedTable ? (
           <View style={[styles.tableNote, { backgroundColor: colors.successSoft }]}>
             <Text style={[styles.tableNoteText, { color: colors.success }]}>
-              Table {r.selectedTable.id} ({r.selectedTable.seats} seats, {r.selectedTable.area}) is free.
+              Table {r.selectedTable.tableNumber} ({r.selectedTable.seats} seats, {r.selectedTable.area}) is free.
             </Text>
           </View>
         ) : null}
@@ -123,10 +139,19 @@ export default function ReservationScreen() {
           </View>
         ) : null}
 
+        {r.errors.server ? (
+          <View style={[styles.tableNote, { backgroundColor: colors.dangerSoft }]} accessibilityLiveRegion="polite">
+            <Text style={[styles.tableNoteText, { color: colors.danger }]}>{r.errors.server}</Text>
+          </View>
+        ) : null}
+
         <PrimaryButton title="Review booking" onPress={openConfirm} />
 
         <Text style={[styles.heading, { color: colors.text }]}>My Reservations</Text>
-        {r.myReservations.length === 0 ? (
+        {r.myReservationsError ? <Text style={[styles.error, { color: colors.danger }]}>{r.myReservationsError}</Text> : null}
+        {r.myReservationsLoading && r.myReservations.length === 0 ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : r.myReservations.length === 0 ? (
           <Text style={[styles.hint, { color: colors.muted }]}>You have no bookings yet.</Text>
         ) : (
           r.myReservations.map((res) => {
@@ -158,7 +183,7 @@ export default function ReservationScreen() {
               ['Date', formatDateLabel(r.date)],
               ['Time', r.timeSlot],
               ['Guests', String(r.partySize)],
-              ['Table', r.selectedTable ? `${r.selectedTable.id} (${r.selectedTable.seats} seats)` : '—'],
+              ['Table', r.selectedTable ? `${r.selectedTable.tableNumber} (${r.selectedTable.seats} seats)` : '—'],
               ['Name', r.contact.name],
               ['Mobile', r.contact.phone],
             ].map(([label, value]) => (
@@ -169,7 +194,7 @@ export default function ReservationScreen() {
             ))}
             <View style={styles.sheetButtons}>
               <PrimaryButton title="Edit" variant="secondary" style={styles.flex} onPress={() => setConfirmVisible(false)} />
-              <PrimaryButton title="Confirm booking" style={styles.flex} onPress={confirmBooking} />
+              <PrimaryButton title="Confirm booking" style={styles.flex} onPress={confirmBooking} loading={r.submitting} />
             </View>
           </View>
         </View>

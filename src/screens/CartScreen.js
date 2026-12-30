@@ -3,7 +3,8 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 
 import { useTheme } from '../context/ThemeContext';
 import { useCart } from '../context/CartContext';
-import { CART_ACTIONS, isValidPromoCode } from '../reducers/cartReducer';
+import { CART_ACTIONS } from '../reducers/cartReducer';
+import { promoApi } from '../api/services';
 import CartItemRow from '../components/CartItemRow';
 import Card from '../components/Card';
 import EmptyState from '../components/EmptyState';
@@ -27,19 +28,26 @@ export default function CartScreen({ navigation }) {
     [dispatch],
   );
 
-  const applyPromo = () => {
+  const [checkingPromo, setCheckingPromo] = useState(false);
+
+  // A2: the server decides which promo codes are valid (POST /api/promo/validate).
+  const applyPromo = async () => {
     const code = promoInput.trim().toUpperCase();
     if (!code) {
       setPromoError('Enter a promo code first.');
       return;
     }
-    if (!isValidPromoCode(code)) {
-      setPromoError(`“${code}” isn’t a valid code. Try WELCOME10 or FEAST20.`);
-      return;
+    setCheckingPromo(true);
+    try {
+      const result = await promoApi.validate(code);
+      dispatch({ type: CART_ACTIONS.APPLY_PROMO, payload: result });
+      setPromoError('');
+      setPromoInput('');
+    } catch (error) {
+      setPromoError(error.message);
+    } finally {
+      setCheckingPromo(false);
     }
-    dispatch({ type: CART_ACTIONS.APPLY_PROMO, payload: { code } });
-    setPromoError('');
-    setPromoInput('');
   };
 
   const confirmClear = () =>
@@ -94,7 +102,7 @@ export default function CartScreen({ navigation }) {
                 { color: colors.text, borderColor: promoError ? colors.danger : colors.border, backgroundColor: colors.background },
               ]}
             />
-            <PrimaryButton title="Apply" onPress={applyPromo} style={styles.applyButton} />
+            <PrimaryButton title="Apply" onPress={applyPromo} loading={checkingPromo} style={styles.applyButton} />
           </View>
         )}
         {promoError ? <Text style={[styles.error, { color: colors.danger }]}>{promoError}</Text> : null}

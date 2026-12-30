@@ -1,44 +1,77 @@
-import { useMemo } from 'react';
-import { Platform, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { useTheme } from '../context/ThemeContext';
-import { useOrders } from '../context/OrdersContext';
-import { useAuth } from '../context/AuthContext';
+import useApi from '../hooks/useApi';
+import { orderApi } from '../api/services';
 import StatusPill from '../components/StatusPill';
 import EmptyState from '../components/EmptyState';
+import PrimaryButton from '../components/PrimaryButton';
 import { formatPrice } from '../utils/format';
 import { formatTime } from '../utils/date';
 import { radius } from '../theme/colors';
 
+// A2: orders are loaded from GET /api/orders/my, so they show on any phone you log in on.
 export default function MyOrdersScreen({ navigation }) {
   const { colors } = useTheme();
-  const { orders } = useOrders();
-  const { user } = useAuth();
+  const { data, loading, error, refetch } = useApi(() => orderApi.my(), []);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const myOrders = useMemo(() => orders.filter((o) => o.customerId === user?.email), [orders, user]);
+  // Reload quietly when coming back to this tab (e.g. after placing an order).
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      refetch({ silent: true });
+    }, [refetch]),
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refetch({ silent: true });
+    setRefreshing(false);
+  };
+
+  if (error && !data) {
+    return (
+      <View style={[styles.emptyWrap, { backgroundColor: colors.background }]}>
+        <EmptyState icon="cloud-offline-outline" title="Couldn’t load your orders" message={error}>
+          <PrimaryButton title="Retry" onPress={() => refetch()} style={styles.stretch} />
+        </EmptyState>
+      </View>
+    );
+  }
 
   return (
     <FlatList
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.list}
-      data={myOrders}
+      data={data || []}
       keyExtractor={(o) => o.id}
+      refreshing={refreshing || (loading && !data)}
+      onRefresh={onRefresh}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       ListEmptyComponent={
-        <EmptyState icon="receipt-outline" title="No orders yet" message="Orders you place will appear here with their live status." />
+        loading ? null : (
+          <EmptyState icon="receipt-outline" title="No orders yet" message="Orders you place will appear here with their live status." />
+        )
       }
       renderItem={({ item: order }) => (
         <Pressable
           onPress={() => navigation.navigate('OrderTracking', { orderId: order.id })}
           accessibilityRole="button"
-          accessibilityLabel={`Order ${order.id}, ${order.status}. Open tracking`}
+          accessibilityLabel={`Order ${order.id.slice(-6)}, ${order.status}. Open tracking`}
           style={({ pressed }) => [
             styles.card,
             { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.85 : 1 },
           ]}
         >
           <View style={styles.row}>
-            <Text style={[styles.id, { color: colors.text }]}>{order.id}</Text>
+            <Text style={[styles.id, { color: colors.text }]}>#{order.id.slice(-6).toUpperCase()}</Text>
             <StatusPill status={order.status} />
           </View>
           <Text style={[styles.summary, { color: colors.muted }]} numberOfLines={2}>
@@ -57,6 +90,8 @@ export default function MyOrdersScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  emptyWrap: { flex: 1, padding: 16, justifyContent: 'center' },
+  stretch: { alignSelf: 'stretch', marginTop: 8 },
   list: { padding: 16, paddingBottom: 32 },
   separator: { height: 12 },
   card: { padding: 14, borderRadius: radius.lg, borderWidth: 1, gap: 8 },

@@ -8,10 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { useMenu } from '../context/MenuContext';
-import { useOrders } from '../context/OrdersContext';
-import { useReservations } from '../context/ReservationsContext';
-import { ROLES } from '../data/users';
+import { ROLES } from '../data/tables';
 import { navigationRef } from './navigationRef';
 
 import LoadingScreen from '../components/LoadingScreen';
@@ -152,9 +149,7 @@ function MainTabs() {
 
 export default function AppNavigator() {
   const { colors, isDark } = useTheme();
-  const menu = useMenu();
-  const orders = useOrders();
-  const reservations = useReservations();
+  const { user, isRestoring } = useAuth();
 
   const navTheme = useMemo(() => {
     const base = isDark ? DarkTheme : DefaultTheme;
@@ -172,17 +167,19 @@ export default function AppNavigator() {
     };
   }, [isDark, colors]);
 
-  // Question 10: wait for AsyncStorage before showing any data.
-  if (!menu.isHydrated || !orders.isHydrated || !reservations.isHydrated) {
-    return <LoadingScreen />;
+  // A2: wait until the saved login has been read from AsyncStorage,
+  // so a logged-in user goes straight to the app instead of flashing Login.
+  if (isRestoring) {
+    return <LoadingScreen message="Signing you in…" />;
   }
+  const homeTab = user?.role === ROLES.MANAGER ? 'DashboardTab' : 'MenuTab';
 
   return (
     <NavigationContainer ref={navigationRef} theme={navTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <RootStack.Navigator screenOptions={{ headerShown: false }}>
+      <RootStack.Navigator screenOptions={{ headerShown: false }} initialRouteName={user ? 'Main' : 'Login'}>
         <RootStack.Screen name="Login" component={LoginScreen} />
-        <RootStack.Screen name="Main" component={MainTabs} />
+        <RootStack.Screen name="Main" component={MainTabs} initialParams={{ screen: homeTab }} />
       </RootStack.Navigator>
     </NavigationContainer>
   );

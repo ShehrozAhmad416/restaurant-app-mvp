@@ -1,0 +1,239 @@
+newman
+
+Restaurant API (Assignment 2)
+
+❏ 0. Health (Q2)
+↳ Health check
+  GET http://localhost:5000/api/health [200 OK, 316B, 25ms]
+  ✓  Status is 200
+  ✓  status ok
+
+❏ 1. Auth (Q5)
+↳ Register new customer
+  POST http://localhost:5000/api/auth/register [201 Created, 599B, 98ms]
+  ✓  Status is 201
+  ✓  returns token and no password
+
+↳ Register duplicate email (fails 409)
+  POST http://localhost:5000/api/auth/register [409 Conflict, 328B, 5ms]
+  ✓  Status is 409
+
+↳ Register weak password (fails 400)
+  POST http://localhost:5000/api/auth/register [400 Bad Request, 345B, 3ms]
+  ✓  Status is 400
+
+↳ Login wrong password (fails 401)
+  POST http://localhost:5000/api/auth/login [401 Unauthorized, 316B, 99ms]
+  ✓  Status is 401
+
+↳ Login customer
+  POST http://localhost:5000/api/auth/login [200 OK, 583B, 95ms]
+  ✓  Status is 200
+  ✓  role is customer
+  ✓  no password in response
+
+↳ Login manager
+  POST http://localhost:5000/api/auth/login [200 OK, 579B, 104ms]
+  ✓  Status is 200
+  ✓  role is manager
+
+↳ Who am I (protected)
+  GET http://localhost:5000/api/auth/me [200 OK, 376B, 5ms]
+  ✓  Status is 200
+
+❏ 2. Menu (Q4, Q5)
+↳ Get all menu items
+  GET http://localhost:5000/api/menu [200 OK, 4.78kB, 10ms]
+  ✓  Status is 200
+  ✓  at least 15 items
+
+↳ Filter by category
+  GET http://localhost:5000/api/menu?category=Mains [200 OK, 1.7kB, 14ms]
+  ✓  Status is 200
+  ✓  only Mains
+
+↳ Search by name (case-insensitive)
+  GET http://localhost:5000/api/menu?search=BIRYANI [200 OK, 558B, 13ms]
+  ✓  Status is 200
+  ✓  finds biryani
+
+↳ Get one item
+  GET http://localhost:5000/api/menu/6abff1a9957d7eeb4fb59665 [200 OK, 546B, 4ms]
+  ✓  Status is 200
+
+↳ Get item with invalid id (fails 400)
+  GET http://localhost:5000/api/menu/123abc [400 Bad Request, 312B, 2ms]
+  ✓  Status is 400
+
+↳ Get item that does not exist (fails 404)
+  GET http://localhost:5000/api/menu/64b000000000000000000000 [404 Not Found, 307B, 4ms]
+  ✓  Status is 404
+
+↳ Add item - no token (fails 401)
+  POST http://localhost:5000/api/menu [401 Unauthorized, 356B, 2ms]
+  ✓  Status is 401
+
+↳ Add item - customer token (fails 403)
+  POST http://localhost:5000/api/menu [403 Forbidden, 313B, 5ms]
+  ✓  Status is 403
+
+↳ Add item - manager token (201)
+  POST http://localhost:5000/api/menu [201 Created, 536B, 7ms]
+  ✓  Status is 201
+
+↳ Add item - missing name (fails 400)
+  POST http://localhost:5000/api/menu [400 Bad Request, 336B, 4ms]
+  ✓  Status is 400
+
+↳ Add item - negative price (fails 400)
+  POST http://localhost:5000/api/menu [400 Bad Request, 352B, 5ms]
+  ✓  Status is 400
+
+↳ Add item - wrong category (fails 400)
+  POST http://localhost:5000/api/menu [400 Bad Request, 421B, 4ms]
+  ✓  Status is 400
+
+↳ Update price
+  PUT http://localhost:5000/api/menu/6abff1af381134d6c8dd2cb9 [200 OK, 531B, 7ms]
+  ✓  Status is 200
+  ✓  price updated
+
+↳ Turn availability off
+  PUT http://localhost:5000/api/menu/6abff1af381134d6c8dd2cb9 [200 OK, 532B, 7ms]
+  ✓  Status is 200
+
+↳ Update with invalid id (fails 400)
+  PUT http://localhost:5000/api/menu/not-an-id [400 Bad Request, 315B, 2ms]
+  ✓  Status is 400
+
+↳ Delete item
+  DELETE http://localhost:5000/api/menu/6abff1af381134d6c8dd2cb9 [200 OK, 338B, 7ms]
+  ✓  Status is 200
+
+↳ Delete same item again (fails 404)
+  DELETE http://localhost:5000/api/menu/6abff1af381134d6c8dd2cb9 [404 Not Found, 307B, 5ms]
+  ✓  Status is 404
+
+❏ 3. Orders (Q7)
+↳ Place order (server calculates total)
+  POST http://localhost:5000/api/orders [201 Created, 881B, 11ms]
+  ✓  Status is 201
+  ✓  status is Pending
+  ✓  total from DB prices, not the app (sent total: 1)
+
+↳ Place order with unavailable item (fails 400)
+  POST http://localhost:5000/api/orders [400 Bad Request, 360B, 9ms]
+  ✓  Status is 400
+
+↳ Place order with no items (fails 400)
+  POST http://localhost:5000/api/orders [400 Bad Request, 322B, 9ms]
+  ✓  Status is 400
+
+↳ My orders (customer)
+  GET http://localhost:5000/api/orders/my [200 OK, 878B, 5ms]
+  ✓  Status is 200
+  ✓  contains new order
+
+↳ All orders - customer token (fails 403)
+  GET http://localhost:5000/api/orders [403 Forbidden, 313B, 3ms]
+  ✓  Status is 403
+
+↳ All orders (manager)
+  GET http://localhost:5000/api/orders [200 OK, 1.66kB, 8ms]
+  ✓  Status is 200
+
+↳ Skip a step Pending -> Ready (fails 400)
+  PATCH http://localhost:5000/api/orders/6abff1af381134d6c8dd2cba/status [400 Bad Request, 373B, 6ms]
+  ✓  Status is 400
+
+↳ Pending -> Preparing
+  PATCH http://localhost:5000/api/orders/6abff1af381134d6c8dd2cba/status [200 OK, 989B, 11ms]
+  ✓  Status is 200
+
+↳ Cancel while Preparing (fails 400)
+  PATCH http://localhost:5000/api/orders/6abff1af381134d6c8dd2cba/status [400 Bad Request, 362B, 5ms]
+  ✓  Status is 400
+
+↳ Preparing -> Ready
+  PATCH http://localhost:5000/api/orders/6abff1af381134d6c8dd2cba/status [200 OK, 1.04kB, 11ms]
+  ✓  Status is 200
+
+↳ Customer changes status (fails 403)
+  PATCH http://localhost:5000/api/orders/6abff1af381134d6c8dd2cba/status [403 Forbidden, 313B, 4ms]
+  ✓  Status is 403
+
+❏ 4. Reservations (Q7)
+↳ Availability for a date
+  GET http://localhost:5000/api/reservations/availability?date=2026-10-05&partySize=4 [200 OK, 1.88kB, 6ms]
+  ✓  Status is 200
+
+↳ Book a table
+  POST http://localhost:5000/api/reservations [201 Created, 635B, 11ms]
+  ✓  Status is 201
+
+↳ Same table, same time (fails 409)
+  POST http://localhost:5000/api/reservations [409 Conflict, 336B, 7ms]
+  ✓  Status is 409
+
+↳ Bad phone format (fails 400)
+  POST http://localhost:5000/api/reservations [400 Bad Request, 330B, 3ms]
+  ✓  Status is 400
+
+↳ Party of 13 (fails 400)
+  POST http://localhost:5000/api/reservations [400 Bad Request, 325B, 3ms]
+  ✓  Status is 400
+
+↳ My reservations
+  GET http://localhost:5000/api/reservations/my [200 OK, 632B, 6ms]
+  ✓  Status is 200
+
+↳ All reservations (manager)
+  GET http://localhost:5000/api/reservations [200 OK, 4.03kB, 10ms]
+  ✓  Status is 200
+
+↳ Accept booking (manager)
+  PATCH http://localhost:5000/api/reservations/6abff1b0381134d6c8dd2cbb [200 OK, 687B, 12ms]
+  ✓  Status is 200
+  ✓  Accepted
+
+↳ Customer cancels own booking
+  PATCH http://localhost:5000/api/reservations/6abff1b0381134d6c8dd2cbb/cancel [200 OK, 632B, 9ms]
+  ✓  Status is 200
+
+❏ 5. Tables and promo codes
+↳ Get tables
+  GET http://localhost:5000/api/tables [200 OK, 819B, 3ms]
+  ✓  Status is 200
+  ✓  six tables
+
+↳ Validate promo code
+  POST http://localhost:5000/api/promo/validate [200 OK, 308B, 2ms]
+  ✓  Status is 200
+
+↳ Invalid promo code (fails 400)
+  POST http://localhost:5000/api/promo/validate [400 Bad Request, 348B, 2ms]
+  ✓  Status is 400
+
+↳ Unknown route (fails 404)
+  GET http://localhost:5000/api/does-not-exist [404 Not Found, 332B, 1ms]
+  ✓  Status is 404
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                49 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                49 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                63 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 1401ms                                     │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 21.41kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 14ms [min: 1ms, max: 104ms, s.d.: 25ms] │
+└────────────────────────────────────────────────────────────────┘

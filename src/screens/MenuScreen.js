@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { useTheme } from '../context/ThemeContext';
-import { useMenu } from '../context/MenuContext';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { CART_ACTIONS } from '../reducers/cartReducer';
 import useDebounce from '../hooks/useDebounce';
+import useApi from '../hooks/useApi';
+import { menuApi } from '../api/services';
 import MenuItemCard from '../components/MenuItemCard';
 import Chip from '../components/Chip';
 import EmptyState from '../components/EmptyState';
 import PrimaryButton from '../components/PrimaryButton';
 import { ALL_CATEGORY, categories } from '../data/categories';
-import { MENU_LOAD_DELAY_MS, SIMULATED_FAILURE_RATE } from '../data/menu';
-import { ROLES } from '../data/users';
+import { ROLES } from '../data/tables';
 import { radius } from '../theme/colors';
 
 const SEARCH_DELAY_MS = 400;
@@ -30,57 +31,36 @@ const CATEGORY_FILTERS = [ALL_CATEGORY, ...categories.map((c) => c.name)];
 
 export default function MenuScreen({ navigation }) {
   const { colors } = useTheme();
-  const { items: sharedMenuItems } = useMenu();
   const { state: cart, dispatch } = useCart();
   const { user } = useAuth();
   const canOrder = user?.role === ROLES.CUSTOMER;
 
-  // ---------------- Question 4: loading with useEffect ----------------
-  const [menuItems, setMenuItems] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  // ---------------- A1 Q4 → A2 Q6: load the menu from the server ----------------
+  // In A1 a useEffect "fetched" a fake Promise. Now useApi (which uses useEffect
+  // inside) calls GET /api/menu. Loading, error + Retry and pull to refresh still work.
+  const { data, loading: isLoading, error, refetch } = useApi(() => menuApi.list(), []);
+  const menuItems = data || [];
   const [refreshing, setRefreshing] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORY);
 
-  const loadTimerRef = useRef(null);
-  const latestMenuRef = useRef(sharedMenuItems);
-  latestMenuRef.current = sharedMenuItems;
-
-  // "Fetches" the menu from a Promise that resolves after 1.5 s.
-  const loadMenu = useCallback((isRefresh = false) => {
-    clearTimeout(loadTimerRef.current);
-    if (!isRefresh) setIsLoading(true);
-    setError(null);
-    return new Promise((resolve, reject) => {
-      loadTimerRef.current = setTimeout(() => {
-        if (Math.random() < SIMULATED_FAILURE_RATE) reject(new Error('Could not load the menu. Please try again.'));
-        else resolve(latestMenuRef.current);
-      }, MENU_LOAD_DELAY_MS);
-    })
-      .then((data) => setMenuItems(data))
-      .catch((err) => setError(err.message))
-      .finally(() => {
-        setIsLoading(false);
-        setRefreshing(false);
-      });
-  }, []);
-
-  // Empty dependency array: runs once when the screen mounts.
-  useEffect(() => {
-    loadMenu();
-    // Cleanup: clear the timer so no state update happens after unmount.
-    return () => clearTimeout(loadTimerRef.current);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Keep the loaded list in sync with Manager edits (shared MenuContext state).
-  useEffect(() => {
-    if (!isLoading && !error) setMenuItems(sharedMenuItems);
-  }, [sharedMenuItems]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const onRefresh = useCallback(() => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    loadMenu(true);
-  }, [loadMenu]);
+    await refetch({ silent: true });
+    setRefreshing(false);
+  }, [refetch]);
+
+  // Quietly reload whenever the user comes back to this tab, so price or
+  // availability changes made by the manager on another phone show up.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      refetch({ silent: true });
+    }, [refetch]),
+  );
 
   // ---------------- Question 5: refs ----------------
   const searchInputRef = useRef(null);
@@ -186,7 +166,7 @@ export default function MenuScreen({ navigation }) {
   );
 
   // ---------------- UI ----------------
-  if (isLoading) {
+  if (isLoading && !data) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -195,11 +175,11 @@ export default function MenuScreen({ navigation }) {
     );
   }
 
-  if (error) {
+  if (error && !data) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <EmptyState icon="cloud-offline-outline" title="Something went wrong" message={error}>
-          <PrimaryButton title="Retry" onPress={() => loadMenu()} style={styles.retry} />
+        <EmptyState icon="cloud-offline-outline" title="Couldn’t load the menu" message={error}>
+          <PrimaryButton title="Retry" onPress={() => refetch()} style={styles.retry} />
         </EmptyState>
       </View>
     );
