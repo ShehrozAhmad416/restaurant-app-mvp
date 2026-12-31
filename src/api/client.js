@@ -1,13 +1,13 @@
 // The ONLY place the server address is set.
 //
-//  • Phone with Expo Go: your laptop's Wi-Fi IP, e.g. http://192.168.100.38:5000
+//  • Phone with Expo Go: your laptop's Wi-Fi IP, e.g. http://192.168.1.15:5000
 //    (run `npm run dev` in /server; it prints the right address).
 //  • Android emulator:  http://10.0.2.2:5000
 //  • iOS simulator / web on the same laptop: http://localhost:5000
 //
 // You can also set EXPO_PUBLIC_API_URL in a .env file in the project root
 // instead of editing this line. "localhost" on a phone means the PHONE, not your laptop.
-export const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.100.38:5000';
+export const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.1.15:5000';
 
 const TIMEOUT_MS = 10000;
 

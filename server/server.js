@@ -9,12 +9,14 @@ const menuRoutes = require('./routes/menuRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const reservationRoutes = require('./routes/reservationRoutes');
 const { tableRouter, promoRouter } = require('./routes/tableRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
 app.use(cors()); // lets the Expo app (and Expo web) call the API
 app.use(express.json({ limit: '100kb' })); // must come before the routes, or req.body is undefined
+app.use(express.urlencoded({ extended: false, limit: '20kb' })); // Safepay posts its result as a form
 
 // Short request log: "GET /api/menu 200 12ms"
 app.use((req, res, next) => {
@@ -33,6 +35,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/reservations', reservationRoutes);
 app.use('/api/tables', tableRouter);
 app.use('/api/promo', promoRouter);
+app.use('/api/payments', paymentRoutes);
 
 app.use(notFound); // any other URL -> 404 "Route not found"
 app.use(errorHandler); // anything thrown -> JSON 500

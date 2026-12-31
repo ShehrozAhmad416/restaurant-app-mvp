@@ -32,6 +32,18 @@ const orderSchema = new mongoose.Schema(
     pickupTime: { type: String, default: null }, // for Takeaway
     status: { type: String, enum: { values: ORDER_STATUSES, message: 'Invalid order status' }, default: 'Pending' },
     statusHistory: [{ status: String, at: { type: Date, default: Date.now }, _id: false }],
+    // Quiz 4: online payment (JazzCash or Safepay sandbox). Cash orders stay "Unpaid" until paid at the counter.
+    paymentMethod: { type: String, enum: ['Cash', 'JazzCash', 'Safepay', 'Braintree'], default: 'Cash' },
+    paymentStatus: { type: String, enum: ['Unpaid', 'Paid', 'Failed'], default: 'Unpaid' },
+    payment: {
+      tracker: { type: String, default: null }, // Safepay
+      txnRefNo: { type: String, default: null },
+      responseCode: { type: String, default: null },
+      responseMessage: { type: String, default: null },
+      paidAt: { type: Date, default: null },
+      checkoutToken: { type: String, default: null, select: false }, // Braintree one-time link
+      checkoutExpires: { type: Date, default: null },
+    },
   },
   { timestamps: true }, // createdAt and updatedAt are saved automatically
 );

@@ -158,7 +158,7 @@ export default function OrderSummaryScreen({ navigation }) {
       )}
 
       <PrimaryButton title={`Place order · ${formatPrice(totals.grandTotal)}`} onPress={placeOrder} loading={placing} />
-      <Text style={[styles.disclaimer, { color: colors.muted }]}>Demo only: no real payment is taken.</Text>
+      <Text style={[styles.disclaimer, { color: colors.muted }]}>You can pay online (sandbox) from the order screen, or pay at the counter.</Text>
     </ScrollView>
   );
 }

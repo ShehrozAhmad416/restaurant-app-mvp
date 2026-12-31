@@ -29,6 +29,9 @@ export const toOrder = (doc) => ({
   tableId: doc.tableNumber,
   pickupTime: doc.pickupTime,
   status: doc.status,
+  paymentMethod: doc.paymentMethod || 'Cash',
+  paymentStatus: doc.paymentStatus || 'Unpaid',
+  payment: doc.payment || null,
   createdAt: new Date(doc.createdAt).getTime(),
   updatedAt: new Date(doc.updatedAt).getTime(),
 });
@@ -98,4 +101,16 @@ export const reservationApi = {
   all: async () => (await api.get('/api/reservations')).map(toReservation),
   respond: (id, status) => api.patch(`/api/reservations/${id}`, { status }).then(toReservation),
   cancel: (id) => api.patch(`/api/reservations/${id}/cancel`).then(toReservation),
+};
+
+// Quiz 4: JazzCash / Safepay sandbox. The app sends only the wallet number and CNIC digits;
+// the server reads the amount from the saved order and signs the request.
+export const paymentApi = {
+  status: () => api.get('/api/payments/status'),
+  payJazzCash: (orderId, { mobileNumber, cnicLast6 }) =>
+    api.post(`/api/payments/jazzcash/${orderId}`, { mobileNumber, cnicLast6 }),
+  // Safepay: the server creates the checkout and returns { checkoutUrl } to open in the browser.
+  startSafepay: (orderId) => api.post(`/api/payments/safepay/${orderId}`, {}),
+  // Braintree: the server returns a one-time { checkoutUrl } with the card form.
+  startBraintree: (orderId) => api.post(`/api/payments/braintree/${orderId}`, {}),
 };

@@ -18,6 +18,7 @@ import ReservationScreen from '../screens/ReservationScreen';
 import CartScreen from '../screens/CartScreen';
 import OrderSummaryScreen from '../screens/OrderSummaryScreen';
 import OrderTrackingScreen from '../screens/OrderTrackingScreen';
+import PaymentScreen from '../screens/PaymentScreen';
 import MyOrdersScreen from '../screens/MyOrdersScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import ManagerDashboardScreen from '../screens/ManagerDashboardScreen';
@@ -74,6 +75,7 @@ function OrdersStackScreen() {
     <OrdersStack.Navigator screenOptions={options}>
       <OrdersStack.Screen name="MyOrders" component={MyOrdersScreen} options={{ title: 'My Orders' }} />
       <OrdersStack.Screen name="OrderTracking" component={OrderTrackingScreen} options={{ title: 'Order Tracking' }} />
+      <OrdersStack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Pay with JazzCash' }} />
     </OrdersStack.Navigator>
   );
 }

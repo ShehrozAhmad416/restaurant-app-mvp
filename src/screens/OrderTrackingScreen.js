@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { ORDER_POLL_INTERVAL_MS, ORDER_STATUS, isTerminalStatus } from '../constants/orderStatus';
-import { orderApi } from '../api/services';
+import { orderApi, paymentApi } from '../api/services';
 import { ROLES } from '../data/tables';
 import Card from '../components/Card';
 import StepProgress from '../components/StepProgress';
@@ -13,6 +13,8 @@ import EmptyState from '../components/EmptyState';
 import PrimaryButton from '../components/PrimaryButton';
 import { formatElapsed, formatPrice } from '../utils/format';
 import { formatTime } from '../utils/date';
+
+const GATEWAY_NAMES = { jazzcash: 'JazzCash', safepay: 'Safepay', braintree: 'Braintree' };
 
 const STATUS_HINTS = {
   [ORDER_STATUS.PENDING]: 'The kitchen has received your order.',
@@ -25,7 +27,7 @@ const STATUS_HINTS = {
 // A2 Q7: the fake A1 timer is gone. The status now comes from the server:
 // every 10 seconds the screen calls GET /api/orders/my, so the customer sees
 // the change as soon as the manager updates it on another phone.
-export default function OrderTrackingScreen({ route }) {
+export default function OrderTrackingScreen({ route, navigation }) {
   const { colors } = useTheme();
   const { user } = useAuth();
   const orderId = route.params?.orderId;
@@ -67,6 +69,44 @@ export default function OrderTrackingScreen({ route }) {
     const intervalId = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(intervalId);
   }, [finished]);
+
+  // Quiz 4: which payment gateway the server has switched on (braintree, safepay or jazzcash).
+  const [gateway, setGateway] = useState(null);
+  const [startingPay, setStartingPay] = useState(false);
+  const [payError, setPayError] = useState(null);
+  useEffect(() => {
+    if (isManager) return;
+    paymentApi
+      .status()
+      .then((s) => setGateway(s.gateway))
+      .catch(() => setGateway('jazzcash'));
+  }, [isManager]);
+
+  // Coming back from the Safepay / Braintree browser page → reload the order at once.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') loadOrder();
+    });
+    return () => sub.remove();
+  }, [loadOrder]);
+
+  const startPayment = async () => {
+    setPayError(null);
+    if (gateway !== 'safepay' && gateway !== 'braintree') {
+      navigation.navigate('Payment', { orderId: order.id, total: order.total });
+      return;
+    }
+    setStartingPay(true);
+    try {
+      const start = gateway === 'braintree' ? paymentApi.startBraintree : paymentApi.startSafepay;
+      const { checkoutUrl } = await start(order.id);
+      await Linking.openURL(checkoutUrl);
+    } catch (err) {
+      setPayError(err.message);
+    } finally {
+      setStartingPay(false);
+    }
+  };
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -138,6 +178,46 @@ export default function OrderTrackingScreen({ route }) {
         <Text style={[styles.small, { color: colors.muted }]}>Placed at {formatTime(order.createdAt)}</Text>
       </Card>
 
+      <Card style={styles.payCard}>
+        <View style={styles.row}>
+          <Text style={[styles.totalLabel, { color: colors.text }]}>Payment</Text>
+          <Text
+            style={[
+              styles.payBadge,
+              order.paymentStatus === 'Paid'
+                ? { backgroundColor: colors.successSoft, color: colors.success }
+                : order.paymentStatus === 'Failed'
+                  ? { backgroundColor: colors.dangerSoft, color: colors.danger }
+                  : { backgroundColor: colors.border, color: colors.muted },
+            ]}
+          >
+            {order.paymentStatus}
+          </Text>
+        </View>
+        {order.paymentStatus === 'Paid' ? (
+          <Text style={[styles.small, { color: colors.muted }]}>
+            Paid by {order.paymentMethod} · Ref {order.payment?.txnRefNo || order.payment?.tracker}
+          </Text>
+        ) : null}
+        {order.paymentStatus === 'Failed' ? (
+          <Text style={[styles.small, { color: colors.danger }]}>Last attempt: {order.payment?.responseMessage}</Text>
+        ) : null}
+        {!isManager && order.paymentStatus !== 'Paid' && order.status !== ORDER_STATUS.CANCELLED ? (
+          <PrimaryButton
+            title={`Pay ${formatPrice(order.total)} with ${GATEWAY_NAMES[gateway] || 'JazzCash'}`}
+            onPress={startPayment}
+            loading={startingPay}
+            disabled={!gateway}
+          />
+        ) : null}
+        {payError ? <Text style={[styles.small, { color: colors.danger }]}>{payError}</Text> : null}
+        {(gateway === 'safepay' || gateway === 'braintree') && order.paymentStatus !== 'Paid' && !isManager ? (
+          <Text style={[styles.small, { color: colors.muted }]}>
+            {GATEWAY_NAMES[gateway]} sandbox opens in your browser. After paying, come back here and the status updates.
+          </Text>
+        ) : null}
+      </Card>
+
       <Text style={[styles.small, styles.center, { color: colors.muted }]}>
         {finished
           ? 'This order is finished.'
@@ -164,4 +244,6 @@ const styles = StyleSheet.create({
   divider: { height: 1 },
   totalLabel: { fontSize: 15, fontWeight: '700' },
   small: { fontSize: 12 },
+  payCard: { gap: 10 },
+  payBadge: { fontSize: 12, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
 });
